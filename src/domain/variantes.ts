@@ -32,7 +32,6 @@ export const esquemaVariante = z.object({
     .max(100, "El nombre no puede superar 100 caracteres."),
   sku: esquemaTextoOpcional,
   precioEspecifico: esquemaPrecioOpcional,
-  estaDisponible: z.boolean({ error: "La disponibilidad no es válida." }),
   orden: z.coerce
     .number({ error: "Ingresá un número de orden válido." })
     .int("El orden debe ser un número entero.")
@@ -49,7 +48,7 @@ export interface ProductoConVariantes {
   nombre: string;
   precioBase: string;
   categoria: { nombre: string };
-  banda: { nombre: string } | null;
+  tematica: { nombre: string } | null;
 }
 
 export interface VarianteListado {
@@ -57,7 +56,6 @@ export interface VarianteListado {
   nombre: string;
   sku: string | null;
   precioEspecifico: string | null;
-  estaDisponible: boolean;
   orden: number;
 }
 
@@ -84,7 +82,6 @@ export function mapearErroresVariante(error: z.ZodError): ErroresVariante {
       (campo === "nombre" ||
         campo === "sku" ||
         campo === "precioEspecifico" ||
-        campo === "estaDisponible" ||
         campo === "orden") &&
       !errores[campo]
     ) {

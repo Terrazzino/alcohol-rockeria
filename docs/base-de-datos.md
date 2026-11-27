@@ -56,6 +56,8 @@ El esquema incluye:
 - `Administrador`
 - enum `EstadoProducto`: `ACTIVO`, `SIN_STOCK`, `OCULTO`
 
+La interfaz comercial denomina `Temática` al modelo físico `Banda`. Se conservan `bandas`, `banda_id`, `SIN_STOCK` y `esta_disponible` para no perder datos ni ejecutar una migración estructural innecesaria. `SIN_STOCK` se interpreta como publicado sin mostrar stock; `esta_disponible` no participa en decisiones del catálogo o carrito.
+
 Los identificadores son UUID generados por PostgreSQL. Los precios usan `Decimal(12, 2)`; no se persisten como `Float` ni como texto. Los timestamps usan `timestamptz` y Prisma mantiene `actualizadoEn` mediante `@updatedAt`.
 
 ## Relaciones y borrado
@@ -65,6 +67,7 @@ Los identificadores son UUID generados por PostgreSQL. Los precios usan `Decimal
 - Al eliminar un producto, imágenes y variantes se eliminan en cascada.
 - Un índice parcial garantiza una sola imagen principal por producto.
 - Un `CHECK` obliga a que `ConfiguracionTienda.id` sea siempre `1`.
+- Los diez campos de contenido de `ConfiguracionTienda` aceptan `NULL`; los `CHECK` de contenido existentes se conservan y siguen rechazando valores presentes inválidos, mientras PostgreSQL admite `NULL` en esas expresiones.
 - Slugs, SKU, rutas de imagen y correo administrativo poseen unicidad según corresponda.
 - Los campos de orden y precios tienen constraints no negativos en la migración.
 

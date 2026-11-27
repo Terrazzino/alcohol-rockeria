@@ -7,7 +7,6 @@ import { z } from "zod";
 
 import {
   actualizarVariante,
-  cambiarDisponibilidadVariante,
   crearVariante,
   eliminarVariante,
   obtenerProductoParaVariantes,
@@ -37,7 +36,6 @@ function leerFormulario(formulario: FormData) {
     nombre: formulario.get("nombre"),
     sku: formulario.get("sku"),
     precioEspecifico: formulario.get("precioEspecifico"),
-    estaDisponible: formulario.get("estaDisponible") === "on",
     orden: formulario.get("orden"),
   };
 }
@@ -164,44 +162,6 @@ export async function accionActualizarVariante(
 
   revalidarVariantes(productoId);
   redirect(`/admin/productos/${productoId}/variantes?resultado=actualizada`);
-}
-
-export async function accionCambiarDisponibilidadVariante(
-  productoId: string,
-  varianteId: string,
-  estaDisponible: boolean,
-  estadoAnterior: EstadoAccionVariante,
-): Promise<EstadoAccionVariante> {
-  void estadoAnterior;
-  await exigirAdministradorActivo();
-
-  if (
-    !esquemaId.safeParse(productoId).success ||
-    !esquemaId.safeParse(varianteId).success
-  ) {
-    return { mensaje: "El identificador de la variante no es válido." };
-  }
-
-  const errorContexto = await verificarContexto(productoId, varianteId);
-  if (errorContexto) return errorContexto;
-
-  try {
-    await cambiarDisponibilidadVariante(productoId, varianteId, estaDisponible);
-    revalidarVariantes(productoId);
-    return {
-      exito: true,
-      mensaje: estaDisponible
-        ? "Variante disponible."
-        : "Variante no disponible.",
-    };
-  } catch (error) {
-    if (esErrorPrisma(error) && error.code === "P2025") {
-      return { mensaje: "La variante ya no existe." };
-    }
-
-    console.error("Error al cambiar la disponibilidad de la variante", error);
-    return { mensaje: "No se pudo cambiar la disponibilidad." };
-  }
 }
 
 export async function accionEliminarVariante(

@@ -7,6 +7,7 @@ export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label: string;
   hint?: string;
   error?: string;
+  density?: "default" | "compact";
 }
 
 export function Select({
@@ -16,6 +17,7 @@ export function Select({
   hint,
   id,
   label,
+  density = "default",
   ...props
 }: SelectProps) {
   const descriptionId = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
@@ -30,7 +32,10 @@ export function Select({
         aria-describedby={descriptionId}
         aria-invalid={Boolean(error)}
         className={cn(
-          "min-h-11 w-full rounded-sm border border-border bg-surface px-3.5 text-base text-foreground transition-colors focus:border-accent focus:outline-2 focus:outline-offset-2 focus:outline-accent disabled:cursor-not-allowed disabled:opacity-50",
+          "w-full rounded-sm border border-border bg-surface text-foreground transition-colors focus:border-accent focus:outline-2 focus:outline-offset-2 focus:outline-accent disabled:cursor-not-allowed disabled:opacity-50",
+          density === "compact"
+            ? "min-h-11 px-3 text-base sm:min-h-10 sm:text-sm"
+            : "min-h-11 px-3.5 text-base",
           error && "border-error",
           className,
         )}

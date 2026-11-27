@@ -2,7 +2,6 @@
 
 import { Prisma } from "@/generated/prisma/client";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import {
@@ -11,18 +10,22 @@ import {
   cambiarEstadoProducto,
   crearProducto,
   eliminarProducto,
-  verificarReferenciasProducto,
+  ErrorGuardadoProducto,
 } from "@/data/productos";
 import {
-  ESTADOS_PRODUCTO,
+  ESTADOS_PUBLICACION_PRODUCTO,
   mapearErroresProducto,
+  resolverEstadoPersistido,
   validarProducto,
   type ErroresProducto,
 } from "@/domain/productos";
 import { exigirAdministradorActivo } from "@/features/autenticacion/sesion";
-import { eliminarImagenAlmacenada } from "@/lib/almacenamiento-imagenes";
+import { eliminarImagenesAlmacenadas } from "@/lib/almacenamiento-imagenes";
 
 export interface EstadoFormularioProducto {
+  exito?: boolean;
+  productoId?: string;
+  guardadoId?: string;
   mensaje?: string;
   errores?: ErroresProducto;
 }
@@ -33,7 +36,7 @@ export interface EstadoAccionProducto {
 }
 
 const esquemaId = z.uuid();
-const esquemaEstado = z.enum(ESTADOS_PRODUCTO);
+const esquemaPublicacion = z.enum(ESTADOS_PUBLICACION_PRODUCTO);
 
 function leerFormulario(formulario: FormData) {
   return {
@@ -42,10 +45,15 @@ function leerFormulario(formulario: FormData) {
     descripcion: formulario.get("descripcion"),
     precioBase: formulario.get("precioBase"),
     categoriaId: formulario.get("categoriaId"),
-    bandaId: formulario.get("bandaId"),
-    estado: formulario.get("estado"),
+    categoriaNueva: formulario.get("categoriaNueva"),
+    tematicaId: formulario.get("tematicaId"),
+    tematicaNueva: formulario.get("tematicaNueva"),
+    publicacion: formulario.get("publicacion"),
     destacado: formulario.get("destacado") === "on",
     orden: formulario.get("orden"),
+    talles: formulario.get("talles"),
+    confirmarEliminacionTallesConDatos:
+      formulario.get("confirmarEliminacionTallesConDatos") === "on",
   };
 }
 
@@ -56,6 +64,25 @@ function esErrorPrisma(
 }
 
 function errorFormulario(error: unknown): EstadoFormularioProducto {
+  if (error instanceof ErrorGuardadoProducto) {
+    if (error.codigo === "REFERENCIA_INVALIDA") {
+      return { mensaje: error.message };
+    }
+    if (error.codigo === "TALLE_AJENO") {
+      return { mensaje: error.message, errores: { talles: error.message } };
+    }
+    if (error.codigo === "CONFIRMACION_REQUERIDA") {
+      return {
+        mensaje: error.message,
+        errores: { confirmarEliminacionTallesConDatos: error.message },
+      };
+    }
+    if (error.codigo === "CREACION_REPETIDA_CONFLICTIVA") {
+      return { mensaje: error.message };
+    }
+    return { mensaje: "El producto ya no existe." };
+  }
+
   if (esErrorPrisma(error) && error.code === "P2002") {
     return {
       mensaje: "No se pudo guardar el producto.",
@@ -66,7 +93,7 @@ function errorFormulario(error: unknown): EstadoFormularioProducto {
   if (esErrorPrisma(error) && error.code === "P2003") {
     return {
       mensaje:
-        "La categoría o banda seleccionada ya no existe. Actualizá la página e intentá nuevamente.",
+        "La categoría o temática seleccionada ya no existe. Actualizá la página e intentá nuevamente.",
     };
   }
 
@@ -78,41 +105,16 @@ function errorFormulario(error: unknown): EstadoFormularioProducto {
   return { mensaje: "Ocurrió un error al guardar. Intentá nuevamente." };
 }
 
-async function validarReferencias(
-  categoriaId: string,
-  bandaId: string | null,
-): Promise<EstadoFormularioProducto | null> {
-  let referencias: Awaited<ReturnType<typeof verificarReferenciasProducto>>;
-
-  try {
-    referencias = await verificarReferenciasProducto(categoriaId, bandaId);
-  } catch (error) {
-    console.error("Error al validar las relaciones del producto", error);
-    return {
-      mensaje: "No se pudieron validar las relaciones. Intentá nuevamente.",
-    };
-  }
-
-  const errores: ErroresProducto = {};
-
-  if (!referencias.categoriaExiste) {
-    errores.categoriaId = "La categoría seleccionada ya no existe.";
-  }
-
-  if (!referencias.bandaExiste) {
-    errores.bandaId = "La banda seleccionada ya no existe.";
-  }
-
-  return Object.keys(errores).length > 0
-    ? { mensaje: "Revisá las relaciones seleccionadas.", errores }
-    : null;
-}
-
 export async function accionCrearProducto(
   _estadoAnterior: EstadoFormularioProducto,
   formulario: FormData,
 ): Promise<EstadoFormularioProducto> {
   await exigirAdministradorActivo();
+  const idCreacion = formulario.get("idCreacion");
+  const resultadoIdCreacion = esquemaId.safeParse(idCreacion);
+  if (!resultadoIdCreacion.success) {
+    return { mensaje: "El identificador de creación no es válido." };
+  }
   const resultado = validarProducto(leerFormulario(formulario));
 
   if (!resultado.success) {
@@ -122,20 +124,21 @@ export async function accionCrearProducto(
     };
   }
 
-  const errorReferencias = await validarReferencias(
-    resultado.data.categoriaId,
-    resultado.data.bandaId,
-  );
-  if (errorReferencias) return errorReferencias;
-
   try {
-    await crearProducto(resultado.data);
+    const producto = await crearProducto(
+      resultadoIdCreacion.data,
+      resultado.data,
+    );
+    revalidatePath("/admin/productos");
+    return {
+      exito: true,
+      productoId: producto.id,
+      guardadoId: crypto.randomUUID(),
+      mensaje: "Producto guardado. Preparando imágenes…",
+    };
   } catch (error) {
     return errorFormulario(error);
   }
-
-  revalidatePath("/admin/productos");
-  redirect("/admin/productos?resultado=creado");
 }
 
 export async function accionActualizarProducto(
@@ -157,20 +160,18 @@ export async function accionActualizarProducto(
     };
   }
 
-  const errorReferencias = await validarReferencias(
-    resultado.data.categoriaId,
-    resultado.data.bandaId,
-  );
-  if (errorReferencias) return errorReferencias;
-
   try {
     await actualizarProducto(id, resultado.data);
+    revalidatePath("/admin/productos");
+    return {
+      exito: true,
+      productoId: id,
+      guardadoId: crypto.randomUUID(),
+      mensaje: "Producto actualizado. Preparando imágenes…",
+    };
   } catch (error) {
     return errorFormulario(error);
   }
-
-  revalidatePath("/admin/productos");
-  redirect("/admin/productos?resultado=actualizado");
 }
 
 export async function accionCambiarEstadoProducto(
@@ -185,13 +186,18 @@ export async function accionCambiarEstadoProducto(
     return { mensaje: "El identificador del producto no es válido." };
   }
 
-  const resultadoEstado = esquemaEstado.safeParse(formulario.get("estado"));
-  if (!resultadoEstado.success) {
+  const resultadoPublicacion = esquemaPublicacion.safeParse(
+    formulario.get("publicacion"),
+  );
+  if (!resultadoPublicacion.success) {
     return { mensaje: "Seleccioná un estado válido." };
   }
 
   try {
-    await cambiarEstadoProducto(id, resultadoEstado.data);
+    await cambiarEstadoProducto(
+      id,
+      resolverEstadoPersistido(resultadoPublicacion.data),
+    );
     revalidatePath("/admin/productos");
     return { exito: true, mensaje: "Estado actualizado." };
   } catch (error) {
@@ -248,20 +254,38 @@ export async function accionEliminarProducto(
     const rutasImagenes = await eliminarProducto(id);
     if (!rutasImagenes) return { mensaje: "El producto ya no existe." };
 
-    const resultadosLimpieza = await Promise.allSettled(
-      rutasImagenes.map((ruta) => eliminarImagenAlmacenada(ruta)),
-    );
-    if (
-      resultadosLimpieza.some((resultado) => resultado.status === "rejected")
-    ) {
+    const limpieza = await eliminarImagenesAlmacenadas(rutasImagenes);
+    if (limpieza.fallidas > 0) {
       console.error(
         "No se pudieron eliminar todos los archivos Blob del producto",
-        resultadosLimpieza,
+        { cantidad: limpieza.fallidas },
       );
     }
     revalidatePath("/admin/productos");
     revalidatePath("/admin/imagenes");
-    return { exito: true, mensaje: "Producto eliminado." };
+    const advertencias: string[] = [];
+    if (limpieza.referenciasExternas > 0) {
+      advertencias.push(
+        "Las referencias de otro almacenamiento se quitaron sin eliminar sus archivos.",
+      );
+    }
+    if (limpieza.urlsInvalidas > 0) {
+      advertencias.push(
+        "Las referencias inválidas se quitaron sin intentar borrar archivos.",
+      );
+    }
+    if (limpieza.configuracionesInvalidas > 0) {
+      advertencias.push(
+        "La configuración de Blob no pudo verificarse para algunos archivos y no se intentó eliminarlos.",
+      );
+    }
+    if (limpieza.fallidas > 0) {
+      advertencias.push("Algunos archivos remotos no pudieron limpiarse.");
+    }
+    return {
+      exito: true,
+      mensaje: ["Producto eliminado.", ...advertencias].join(" "),
+    };
   } catch (error) {
     if (esErrorPrisma(error) && error.code === "P2025") {
       return { mensaje: "El producto ya no existe." };

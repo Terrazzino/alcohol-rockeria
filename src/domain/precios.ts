@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import {
-  ESTADOS_PRODUCTO,
+  ESTADOS_PRODUCTO_PERSISTIDOS,
   PRECIO_MAXIMO_CENTAVOS,
   precioACentavos,
   type EstadoProductoDominio,
@@ -19,7 +19,7 @@ export type AlcancePrecios = (typeof ALCANCES_PRECIOS)[number];
 export const ETIQUETAS_ALCANCE_PRECIOS: Record<AlcancePrecios, string> = {
   TODOS: "Todos los productos",
   CATEGORIA: "Una categoría",
-  BANDA: "Una banda",
+  BANDA: "Una temática",
   SELECCION: "Productos seleccionados",
 };
 
@@ -139,7 +139,7 @@ const esquemaVariantePreview = z.object({
 const esquemaProductoPreview = z.object({
   id: z.uuid(),
   nombre: z.string().trim().min(1).max(150),
-  estado: z.enum(ESTADOS_PRODUCTO),
+  estado: z.enum(ESTADOS_PRODUCTO_PERSISTIDOS),
   precioActual: esquemaPrecioPreview,
   precioResultante: esquemaPrecioPreview,
   categoria: z.object({
@@ -317,7 +317,7 @@ const esquemaSolicitud = z
         message:
           datos.alcance === "CATEGORIA"
             ? "Seleccioná una categoría."
-            : "Seleccioná una banda.",
+            : "Seleccioná una temática.",
       });
     }
     if (datos.alcance === "SELECCION" && datos.productoIds.length === 0) {

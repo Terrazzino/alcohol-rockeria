@@ -15,7 +15,6 @@ const seleccionVariante = {
   nombre: true,
   sku: true,
   precioEspecifico: true,
-  estaDisponible: true,
   orden: true,
 } as const;
 
@@ -43,9 +42,13 @@ export async function obtenerProductoParaVariantes(
     },
   });
 
-  return producto
-    ? { ...producto, precioBase: producto.precioBase.toString() }
-    : null;
+  if (!producto) return null;
+  const { banda, ...datos } = producto;
+  return {
+    ...datos,
+    tematica: banda,
+    precioBase: producto.precioBase.toString(),
+  };
 }
 
 export async function obtenerVariantesPorProducto(
@@ -99,15 +102,4 @@ export function actualizarVariante(
 
 export function eliminarVariante(productoId: string, id: string) {
   return clientePrisma.varianteProducto.delete({ where: { id, productoId } });
-}
-
-export function cambiarDisponibilidadVariante(
-  productoId: string,
-  id: string,
-  estaDisponible: boolean,
-) {
-  return clientePrisma.varianteProducto.update({
-    where: { id, productoId },
-    data: { estaDisponible },
-  });
 }

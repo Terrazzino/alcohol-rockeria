@@ -16,15 +16,13 @@ describe("normalizarCriteriosCatalogo", () => {
       normalizarCriteriosCatalogo({
         buscar: "  remera   negra  ",
         categoria: " REMERAS ",
-        banda: "la-renga",
-        disponibilidad: "sin-stock",
+        tematica: "la-renga",
         pagina: "3",
       }),
     ).toEqual({
       buscar: "remera negra",
       categoria: "remeras",
-      banda: "la-renga",
-      disponibilidad: "sin-stock",
+      tematica: "la-renga",
       pagina: 3,
     });
   });
@@ -34,15 +32,13 @@ describe("normalizarCriteriosCatalogo", () => {
       normalizarCriteriosCatalogo({
         buscar: "   ",
         categoria: "Remeras--Rock",
-        banda: "../metallica",
-        disponibilidad: "oculto",
+        tematica: "../metallica",
         pagina: "-2",
       }),
     ).toEqual({
       buscar: "",
       categoria: null,
-      banda: null,
-      disponibilidad: null,
+      tematica: null,
       pagina: 1,
     });
   });
@@ -62,8 +58,7 @@ describe("criterios públicos disponibles", () => {
   const criterios = normalizarCriteriosCatalogo({
     buscar: "metallica",
     categoria: "oculta",
-    banda: "metallica",
-    disponibilidad: "disponible",
+    tematica: "metallica",
     pagina: "2",
   });
 
@@ -107,9 +102,15 @@ describe("criterios públicos disponibles", () => {
 
     expect(tieneCriteriosCatalogoActivos(visibles)).toBe(true);
     expect(crearParametrosUrlCatalogo(visibles, 4)).toBe(
-      "buscar=metallica&banda=metallica&disponibilidad=disponible&pagina=4",
+      "buscar=metallica&tematica=metallica&pagina=4",
     );
     expect(crearParametrosUrlCatalogo(visibles, 1)).not.toContain("pagina");
+  });
+
+  it("acepta el parámetro banda anterior como alias de temática", () => {
+    expect(normalizarCriteriosCatalogo({ banda: "metallica" }).tematica).toBe(
+      "metallica",
+    );
   });
 });
 

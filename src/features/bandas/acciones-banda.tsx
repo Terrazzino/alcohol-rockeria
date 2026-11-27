@@ -78,8 +78,8 @@ export function AccionesBanda({
         titulo={`Eliminar “${nombre}”`}
         descripcion={
           cantidadProductos > 0
-            ? `Esta banda tiene ${cantidadProductos} producto${cantidadProductos === 1 ? "" : "s"} asociado${cantidadProductos === 1 ? "" : "s"}. Si la eliminás, ${cantidadProductos === 1 ? "ese producto seguirá existiendo pero quedará" : "esos productos seguirán existiendo pero quedarán"} sin banda asignada.`
-            : "Esta acción elimina la banda de forma permanente y no se puede deshacer."
+            ? `Esta temática tiene ${cantidadProductos} producto${cantidadProductos === 1 ? "" : "s"} asociado${cantidadProductos === 1 ? "" : "s"}. Si la eliminás, ${cantidadProductos === 1 ? "ese producto seguirá existiendo pero quedará" : "esos productos seguirán existiendo pero quedarán"} sin temática asignada.`
+            : "Esta acción elimina la temática de forma permanente y no se puede deshacer."
         }
         procesando={eliminando}
         mensajeError={estadoEliminar.exito ? undefined : estadoEliminar.mensaje}

@@ -16,18 +16,12 @@ import {
 } from "@/domain/catalogo-publico";
 import { clientePrisma } from "@/lib/prisma";
 
-const estadosPublicos: Array<"ACTIVO" | "SIN_STOCK"> = ["ACTIVO", "SIN_STOCK"];
-
 function crearFiltroCatalogo(
   criterios: CriteriosCatalogo,
 ): Prisma.ProductoWhereInput {
-  const estado =
-    criterios.disponibilidad === "disponible"
-      ? "ACTIVO"
-      : criterios.disponibilidad === "sin-stock"
-        ? "SIN_STOCK"
-        : { in: estadosPublicos };
-  const filtro: Prisma.ProductoWhereInput = { estado };
+  const filtro: Prisma.ProductoWhereInput = {
+    estado: { in: ["ACTIVO", "SIN_STOCK"] },
+  };
 
   if (criterios.categoria) {
     filtro.categoria = {
@@ -35,8 +29,8 @@ function crearFiltroCatalogo(
     };
   }
 
-  if (criterios.banda) {
-    filtro.banda = { is: { slug: criterios.banda, estaVisible: true } };
+  if (criterios.tematica) {
+    filtro.banda = { is: { slug: criterios.tematica, estaVisible: true } };
   }
 
   if (criterios.buscar) {
@@ -66,7 +60,7 @@ function crearFiltroCatalogo(
 export async function obtenerCatalogoPublico(
   criteriosSolicitados: CriteriosCatalogo,
 ): Promise<CatalogoPublico> {
-  const [categorias, bandas] = await Promise.all([
+  const [categorias, tematicas] = await Promise.all([
     clientePrisma.categoria.findMany({
       where: { estaVisible: true },
       select: { id: true, nombre: true, slug: true, urlImagen: true },
@@ -81,7 +75,7 @@ export async function obtenerCatalogoPublico(
   const criteriosVisibles = limitarCriteriosAOpcionesVisibles(
     criteriosSolicitados,
     categorias,
-    bandas,
+    tematicas,
   );
   const where = crearFiltroCatalogo(criteriosVisibles);
   const totalProductos = await clientePrisma.producto.count({ where });
@@ -104,7 +98,7 @@ export async function obtenerCatalogoPublico(
 
   return {
     categorias,
-    bandas,
+    tematicas,
     criterios,
     productos: productos.map(mapearProductoPublico),
     paginacion,

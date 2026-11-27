@@ -6,7 +6,6 @@ import { useActionState, useState } from "react";
 import { DialogoConfirmacion } from "@/components/admin/dialogo-confirmacion";
 import { Button, buttonStyles } from "@/components/ui/button";
 import {
-  accionCambiarDisponibilidadVariante,
   accionEliminarVariante,
   type EstadoAccionVariante,
 } from "@/features/variantes/acciones";
@@ -15,7 +14,6 @@ interface AccionesVarianteProps {
   productoId: string;
   id: string;
   nombre: string;
-  estaDisponible: boolean;
 }
 
 const estadoInicial: EstadoAccionVariante = {};
@@ -24,19 +22,8 @@ export function AccionesVariante({
   productoId,
   id,
   nombre,
-  estaDisponible,
 }: AccionesVarianteProps) {
   const [dialogoAbierto, setDialogoAbierto] = useState(false);
-  const [estadoDisponibilidad, accionDisponibilidad, cambiandoDisponibilidad] =
-    useActionState(
-      accionCambiarDisponibilidadVariante.bind(
-        null,
-        productoId,
-        id,
-        !estaDisponible,
-      ),
-      estadoInicial,
-    );
   const [estadoEliminar, accionEliminar, eliminando] = useActionState(
     accionEliminarVariante.bind(null, productoId, id),
     estadoInicial,
@@ -50,21 +37,6 @@ export function AccionesVariante({
       >
         Editar
       </Link>
-      <form action={accionDisponibilidad}>
-        <Button
-          type="submit"
-          variant="ghost"
-          size="sm"
-          disabled={cambiandoDisponibilidad}
-          aria-label={`${estaDisponible ? "Marcar como no disponible" : "Marcar como disponible"} ${nombre}`}
-        >
-          {cambiandoDisponibilidad
-            ? "Guardando…"
-            : estaDisponible
-              ? "Desactivar"
-              : "Activar"}
-        </Button>
-      </form>
       <Button
         variant="danger"
         size="sm"
@@ -72,11 +44,6 @@ export function AccionesVariante({
       >
         Eliminar
       </Button>
-      {estadoDisponibilidad.mensaje && !estadoDisponibilidad.exito ? (
-        <p role="alert" className="w-full text-sm text-error-light">
-          {estadoDisponibilidad.mensaje}
-        </p>
-      ) : null}
       <form action={accionEliminar} className="hidden" id={`eliminar-${id}`} />
       <DialogoConfirmacion
         abierto={dialogoAbierto && !estadoEliminar.exito}

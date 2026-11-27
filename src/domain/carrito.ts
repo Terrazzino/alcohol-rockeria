@@ -30,6 +30,21 @@ export interface ItemCarrito extends SeleccionCarrito {
   cantidad: number;
 }
 
+export interface ReferenciaVarianteCarrito {
+  id: string;
+  nombre: string;
+  precio: string;
+}
+
+export interface ReferenciaProductoCarrito {
+  id: string;
+  nombre: string;
+  slug: string;
+  precioBase: string;
+  imagen: ImagenItemCarrito | null;
+  variantes: ReferenciaVarianteCarrito[];
+}
+
 const esquemaPrecioCarrito = z.string().refine((valor) => {
   const centavos = precioACentavos(valor);
   return (
@@ -87,6 +102,66 @@ const esquemaPersistenciaCarrito = z
       claves.add(clave);
     }
   });
+
+export function validarItemsCarrito(valor: unknown): ItemCarrito[] | null {
+  const resultado = z
+    .array(esquemaItemCarrito)
+    .max(ITEMS_MAXIMOS_CARRITO)
+    .safeParse(valor);
+  return resultado.success ? resultado.data : null;
+}
+
+export function reconciliarItemsCarrito(
+  items: ItemCarrito[],
+  referencias: ReferenciaProductoCarrito[],
+): {
+  items: ItemCarrito[];
+  eliminados: string[];
+  actualizados: number;
+} {
+  const porId = new Map(referencias.map((producto) => [producto.id, producto]));
+  const reconciliados: ItemCarrito[] = [];
+  const eliminados: string[] = [];
+  let actualizados = 0;
+
+  for (const item of items) {
+    const producto = porId.get(item.productoId);
+    if (!producto) {
+      eliminados.push(item.nombre);
+      continue;
+    }
+
+    const variante = item.variante
+      ? producto.variantes.find(({ id }) => id === item.variante?.id)
+      : null;
+    if (
+      (item.variante && !variante) ||
+      (!item.variante && producto.variantes.length > 0)
+    ) {
+      eliminados.push(
+        item.variante
+          ? `${item.nombre} / ${item.variante.nombre}`
+          : item.nombre,
+      );
+      continue;
+    }
+
+    const reconciliado: ItemCarrito = {
+      productoId: producto.id,
+      slug: producto.slug,
+      nombre: producto.nombre,
+      variante: variante ? { id: variante.id, nombre: variante.nombre } : null,
+      cantidad: item.cantidad,
+      precioUnitario: variante?.precio ?? producto.precioBase,
+      imagen: producto.imagen,
+    };
+    if (JSON.stringify(reconciliado) !== JSON.stringify(item))
+      actualizados += 1;
+    reconciliados.push(reconciliado);
+  }
+
+  return { items: reconciliados, eliminados, actualizados };
+}
 
 export function crearClaveItemCarrito(
   productoId: string,

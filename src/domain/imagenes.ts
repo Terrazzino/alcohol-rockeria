@@ -17,6 +17,13 @@ export interface MetadatosArchivoImagen {
   type: string;
 }
 
+export interface BlobCargaImagen {
+  pathname: string;
+  url: string;
+  contentType: string;
+  size: number;
+}
+
 export interface ProductoParaImagenes {
   id: string;
   nombre: string;
@@ -30,6 +37,32 @@ export interface ImagenProductoListado {
   orden: number;
   esPrincipal: boolean;
   creadoEn: Date;
+}
+
+export type EstadoCargaImagen = "pendiente" | "subiendo" | "guardada" | "error";
+
+export function resumirEstadosCargaImagenes(estados: EstadoCargaImagen[]) {
+  return {
+    total: estados.length,
+    guardadas: estados.filter((estado) => estado === "guardada").length,
+    fallidas: estados.filter((estado) => estado === "error").length,
+    pendientes: estados.filter(
+      (estado) => estado === "pendiente" || estado === "subiendo",
+    ).length,
+  };
+}
+
+export function resolverGaleriaTrasEliminar(
+  imagenes: ImagenProductoListado[],
+  idEliminado: string,
+) {
+  const eliminada = imagenes.find(({ id }) => id === idEliminado);
+  const restantes = imagenes.filter(({ id }) => id !== idEliminado);
+  if (!eliminada?.esPrincipal || !restantes[0]) return restantes;
+  return restantes.map((imagen, indice) => ({
+    ...imagen,
+    esPrincipal: indice === 0,
+  }));
 }
 
 export interface ProductoResumenImagenes extends ProductoParaImagenes {

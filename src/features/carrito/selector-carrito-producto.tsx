@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -33,7 +32,6 @@ export function SelectorCarritoProducto({
   } | null>(null);
   const [procesando, setProcesando] = useState(false);
   const temporizador = useRef<number | null>(null);
-  const productoDisponible = producto.estado === "ACTIVO";
   const varianteSeleccionada = producto.variantes.find(
     (variante) => variante.id === varianteId,
   );
@@ -61,10 +59,8 @@ export function SelectorCarritoProducto({
   }
 
   const seleccionListaParaConsultar =
-    productoDisponible &&
     esCantidadCarritoValida(cantidadNumerica) &&
-    (producto.variantes.length === 0 ||
-      Boolean(varianteSeleccionada?.estaDisponible));
+    (producto.variantes.length === 0 || Boolean(varianteSeleccionada));
   const urlConsulta = seleccionListaParaConsultar
     ? crearUrlConsultaWhatsApp(numeroWhatsapp, [
         { ...construirSeleccion(), cantidad: cantidadNumerica },
@@ -84,26 +80,10 @@ export function SelectorCarritoProducto({
     evento.preventDefault();
     if (procesando) return;
 
-    if (!productoDisponible) {
-      setMensaje({
-        tipo: "error",
-        texto: "Este producto está sin stock y no puede agregarse al carrito.",
-      });
-      return;
-    }
-
     if (producto.variantes.length > 0 && !varianteSeleccionada) {
       setMensaje({
         tipo: "error",
-        texto: "Seleccioná una variante disponible antes de agregar.",
-      });
-      return;
-    }
-
-    if (varianteSeleccionada && !varianteSeleccionada.estaDisponible) {
-      setMensaje({
-        tipo: "error",
-        texto: "La variante seleccionada no está disponible.",
+        texto: "Seleccioná un talle antes de agregar.",
       });
       return;
     }
@@ -120,35 +100,30 @@ export function SelectorCarritoProducto({
   }
 
   return (
-    <section aria-labelledby="titulo-seleccion-producto" className="mt-8">
+    <section aria-labelledby="titulo-seleccion-producto" className="mt-5">
       <form onSubmit={agregarSeleccion} noValidate>
-        <fieldset disabled={!productoDisponible || procesando}>
+        <fieldset disabled={procesando}>
           <legend
             id="titulo-seleccion-producto"
-            className="font-display text-2xl font-bold uppercase tracking-wide text-foreground"
+            className="font-display text-xl font-bold uppercase tracking-wide text-foreground"
           >
-            Variantes
+            Talles
           </legend>
 
           {producto.variantes.length === 0 ? (
-            <Card className="mt-4">
-              <CardContent>
+            <Card className="mt-3">
+              <CardContent className="!p-3.5">
                 <p className="text-sm leading-6 text-foreground-secondary">
-                  Este producto no tiene variantes. Podés agregarlo
-                  directamente.
+                  Este producto no tiene talles. Podés agregarlo directamente.
                 </p>
               </CardContent>
             </Card>
           ) : (
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="mt-3 grid grid-cols-2 gap-2.5">
               {producto.variantes.map((variante) => (
                 <label
                   key={variante.id}
-                  className={`relative rounded-sm border p-4 transition-colors ${
-                    variante.estaDisponible
-                      ? "cursor-pointer border-border bg-surface hover:border-accent"
-                      : "cursor-not-allowed border-border bg-surface/60 opacity-60"
-                  } ${varianteId === variante.id ? "border-accent ring-1 ring-accent" : ""}`}
+                  className={`relative min-h-20 cursor-pointer rounded-sm border border-border bg-surface p-3 transition-colors hover:border-accent focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent ${varianteId === variante.id ? "border-accent ring-1 ring-accent" : ""}`}
                 >
                   <input
                     type="radio"
@@ -159,19 +134,12 @@ export function SelectorCarritoProducto({
                       setVarianteId(evento.target.value);
                       setMensaje(null);
                     }}
-                    disabled={!variante.estaDisponible}
-                    className="absolute right-4 top-4 size-4 accent-accent"
+                    className="absolute right-3 top-3 size-4 accent-accent"
                   />
-                  <span className="block pr-7 font-display text-lg font-bold uppercase tracking-wide text-foreground">
+                  <span className="block pr-6 font-display text-base font-bold uppercase tracking-wide text-foreground sm:text-lg">
                     {variante.nombre}
                   </span>
-                  <Badge
-                    className="mt-2"
-                    variant={variante.estaDisponible ? "success" : "neutral"}
-                  >
-                    {variante.estaDisponible ? "Disponible" : "No disponible"}
-                  </Badge>
-                  <span className="mt-3 block font-bold tabular-nums text-accent">
+                  <span className="mt-2 block text-sm font-bold tabular-nums text-accent sm:text-base">
                     {formatearPrecioArgentino(variante.precio)}
                   </span>
                   <span className="mt-1 block text-xs text-muted">
@@ -184,15 +152,15 @@ export function SelectorCarritoProducto({
             </div>
           )}
 
-          <div className="mt-6 rounded-sm border border-border bg-surface p-4 sm:p-5">
-            <h2 className="font-display text-xl font-bold uppercase tracking-wide">
+          <div className="mt-4 rounded-sm border border-border bg-surface p-3.5 sm:p-4">
+            <h2 className="font-display text-lg font-bold uppercase tracking-wide">
               Preparar consulta
             </h2>
-            <p className="mt-2 text-sm leading-6 text-foreground-secondary">
+            <p className="mt-1.5 text-sm leading-5 text-foreground-secondary">
               Elegí una cantidad y agregá el producto. No se reserva stock ni se
               genera una compra.
             </p>
-            <div className="mt-4 grid gap-3 sm:grid-cols-[8rem_1fr]">
+            <div className="mt-3 grid gap-3 sm:grid-cols-[7rem_1fr]">
               <Input
                 id="cantidad-producto"
                 label="Cantidad"
@@ -206,13 +174,11 @@ export function SelectorCarritoProducto({
                   setCantidad(evento.target.value);
                   setMensaje(null);
                 }}
+                density="compact"
                 required
               />
-              <div className="grid gap-3 sm:grid-cols-2 sm:self-end">
-                <Button
-                  type="submit"
-                  disabled={!productoDisponible || procesando}
-                >
+              <div className="grid gap-2 sm:grid-cols-2 sm:self-end">
+                <Button type="submit" disabled={procesando} className="w-full">
                   {procesando ? "Agregando…" : "Agregar al carrito"}
                 </Button>
                 {urlConsulta ? (
@@ -220,12 +186,15 @@ export function SelectorCarritoProducto({
                     href={urlConsulta}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={buttonStyles({ variant: "secondary" })}
+                    className={buttonStyles({
+                      variant: "secondary",
+                      className: "w-full",
+                    })}
                   >
                     Consultar producto
                   </a>
                 ) : (
-                  <Button variant="secondary" disabled>
+                  <Button variant="secondary" className="w-full" disabled>
                     Consultar producto
                   </Button>
                 )}
@@ -235,11 +204,6 @@ export function SelectorCarritoProducto({
         </fieldset>
       </form>
 
-      {!productoDisponible && (
-        <p role="status" className="mt-4 text-sm text-error-light">
-          El producto está sin stock y no puede agregarse al carrito.
-        </p>
-      )}
       {mensaje && (
         <p
           role={mensaje.tipo === "error" ? "alert" : "status"}

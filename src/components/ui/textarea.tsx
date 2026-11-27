@@ -7,6 +7,7 @@ export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElemen
   label: string;
   hint?: string;
   error?: string;
+  density?: "default" | "compact";
 }
 
 export function Textarea({
@@ -15,6 +16,7 @@ export function Textarea({
   hint,
   id,
   label,
+  density = "default",
   ...props
 }: TextareaProps) {
   const descriptionId = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
@@ -29,7 +31,10 @@ export function Textarea({
         aria-describedby={descriptionId}
         aria-invalid={Boolean(error)}
         className={cn(
-          "min-h-28 w-full resize-y rounded-sm border border-border bg-surface px-3.5 py-3 text-base text-foreground placeholder:text-muted transition-colors focus:border-accent focus:outline-2 focus:outline-offset-2 focus:outline-accent disabled:cursor-not-allowed disabled:opacity-50",
+          "w-full resize-y rounded-sm border border-border bg-surface text-foreground placeholder:text-muted transition-colors focus:border-accent focus:outline-2 focus:outline-offset-2 focus:outline-accent disabled:cursor-not-allowed disabled:opacity-50",
+          density === "compact"
+            ? "min-h-24 px-3 py-2.5 text-base sm:text-sm"
+            : "min-h-28 px-3.5 py-3 text-base",
           error && "border-error",
           className,
         )}

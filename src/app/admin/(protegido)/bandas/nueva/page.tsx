@@ -4,18 +4,18 @@ import { EncabezadoPaginaAdmin } from "@/components/admin/encabezado-pagina-admi
 import { FormularioBanda } from "@/features/bandas/formulario-banda";
 
 export const metadata: Metadata = {
-  title: "Nueva banda | Administración",
+  title: "Nueva temática | Administración",
 };
 
 export default function PaginaNuevaBanda() {
   return (
     <>
       <EncabezadoPaginaAdmin
-        titulo="Nueva banda"
-        descripcion="Creá una banda para relacionarla con productos. Podés dejarla oculta hasta que esté lista."
-        etiqueta="Bandas"
+        titulo="Nueva temática"
+        descripcion="Creá manualmente una temática y completá sus datos avanzados. La carga habitual se realiza desde productos."
+        etiqueta="Temáticas"
       />
-      <div className="pt-7 sm:pt-8">
+      <div className="pt-5 sm:pt-6">
         <FormularioBanda />
       </div>
     </>

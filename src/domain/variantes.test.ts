@@ -27,7 +27,6 @@ describe("validarVariante", () => {
     nombre: "Talle XL",
     sku: "REM-XL-001",
     precioEspecifico: "28000,50",
-    estaDisponible: true,
     orden: "40",
   };
 
@@ -53,7 +52,6 @@ describe("validarVariante", () => {
       ...varianteValida,
       sku: "",
       precioEspecifico: " ",
-      estaDisponible: false,
     });
 
     expect(resultado).toEqual({
@@ -62,7 +60,6 @@ describe("validarVariante", () => {
         ...varianteValida,
         sku: null,
         precioEspecifico: null,
-        estaDisponible: false,
         orden: 40,
       },
     });

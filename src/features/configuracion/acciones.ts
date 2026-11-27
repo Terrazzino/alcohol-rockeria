@@ -1,43 +1,46 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 
-import { guardarConfiguracionTienda } from "@/data/configuracion-tienda";
+import { guardarSeccionConfiguracionTienda } from "@/data/configuracion-tienda";
 import {
   mapearErroresConfiguracionTienda,
-  validarConfiguracionTienda,
+  seccionesConfiguracionTienda,
+  validarSeccionConfiguracionTienda,
   type ErroresConfiguracionTienda,
+  type SeccionConfiguracionTienda,
 } from "@/domain/configuracion-tienda";
 import { exigirAdministradorActivo } from "@/features/autenticacion/sesion";
 
 export interface EstadoFormularioConfiguracion {
   mensaje?: string;
+  exito?: boolean;
   errores?: ErroresConfiguracionTienda;
 }
 
-function leerFormulario(formulario: FormData) {
-  return {
-    nombreTienda: formulario.get("nombreTienda"),
-    tituloPrincipal: formulario.get("tituloPrincipal"),
-    subtituloPrincipal: formulario.get("subtituloPrincipal"),
-    numeroWhatsapp: formulario.get("numeroWhatsapp"),
-    urlInstagram: formulario.get("urlInstagram"),
-    direccion: formulario.get("direccion"),
-    urlMaps: formulario.get("urlMaps"),
-    horarios: formulario.get("horarios"),
-    textoHistoria: formulario.get("textoHistoria"),
-    textoContacto: formulario.get("textoContacto"),
-  };
+function leerSeccionFormulario(
+  seccion: SeccionConfiguracionTienda,
+  formulario: FormData,
+) {
+  return Object.fromEntries(
+    seccionesConfiguracionTienda[seccion].map((campo) => [
+      campo,
+      formulario.get(campo),
+    ]),
+  );
 }
 
-export async function accionGuardarConfiguracion(
+export async function accionGuardarSeccionConfiguracion(
+  seccion: SeccionConfiguracionTienda,
   _estadoAnterior: EstadoFormularioConfiguracion,
   formulario: FormData,
 ): Promise<EstadoFormularioConfiguracion> {
   await exigirAdministradorActivo();
 
-  const resultado = validarConfiguracionTienda(leerFormulario(formulario));
+  const resultado = validarSeccionConfiguracionTienda(
+    seccion,
+    leerSeccionFormulario(seccion, formulario),
+  );
   if (!resultado.success) {
     return {
       mensaje: "Revisá los campos señalados.",
@@ -46,7 +49,7 @@ export async function accionGuardarConfiguracion(
   }
 
   try {
-    await guardarConfiguracionTienda(resultado.data);
+    await guardarSeccionConfiguracionTienda(resultado.data);
   } catch (error) {
     console.error("Error al guardar la configuración de la tienda", error);
     return {
@@ -54,6 +57,12 @@ export async function accionGuardarConfiguracion(
     };
   }
 
-  revalidatePath("/admin/configuracion");
-  redirect("/admin/configuracion?resultado=guardada");
+  revalidatePath("/");
+  revalidatePath("/carrito");
+  revalidatePath("/productos/[slug]", "page");
+
+  return {
+    exito: true,
+    mensaje: "Los cambios de esta sección se guardaron correctamente.",
+  };
 }

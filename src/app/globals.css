@@ -121,6 +121,31 @@ summary {
   -webkit-text-stroke: 1px var(--border-strong);
 }
 
+.scrollbar-admin {
+  scrollbar-color: var(--border-strong) transparent;
+  scrollbar-width: thin;
+}
+
+.scrollbar-admin::-webkit-scrollbar {
+  width: 0.5rem;
+}
+
+.scrollbar-admin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-admin::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--border-strong);
+  background-clip: padding-box;
+}
+
+.scrollbar-admin::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+  background-clip: padding-box;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

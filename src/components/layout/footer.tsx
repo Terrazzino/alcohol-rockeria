@@ -7,7 +7,7 @@ const footerNavigation = [
   { label: "Inicio", href: "/#inicio" },
   { label: "Productos", href: "/#productos" },
   { label: "Categorías", href: "/#categorias" },
-  { label: "Bandas", href: "/#bandas" },
+  { label: "Temáticas", href: "/#tematicas" },
   { label: "El Local", href: "/#local" },
   { label: "Contacto", href: "/#contacto" },
 ] as const;
@@ -15,7 +15,7 @@ const footerNavigation = [
 export function Footer() {
   return (
     <footer className="border-t border-border bg-background-secondary">
-      <Container className="grid gap-10 py-12 sm:grid-cols-[1.2fr_1fr] lg:py-16">
+      <Container className="grid gap-8 py-10 sm:grid-cols-[1.2fr_1fr] lg:py-12">
         <div className="max-w-sm">
           <div className="flex items-center gap-3">
             <Image
@@ -26,14 +26,14 @@ export function Footer() {
               className="size-14 object-contain"
             />
           </div>
-          <p className="mt-4 text-sm leading-6 text-foreground-secondary">
+          <p className="mt-3 text-sm leading-6 text-foreground-secondary">
             Catálogo público y carrito de consulta.
           </p>
         </div>
 
         <div>
           <h2 className="eyebrow">Navegación</h2>
-          <ul className="mt-4 grid gap-2 text-sm">
+          <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-1">
             {footerNavigation.map((item) => (
               <li key={item.href}>
                 <Link

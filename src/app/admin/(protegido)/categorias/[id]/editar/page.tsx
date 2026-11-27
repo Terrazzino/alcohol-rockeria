@@ -31,7 +31,7 @@ export default async function PaginaEditarCategoria({
         descripcion={`Actualizá la información y visibilidad de “${categoria.nombre}”.`}
         etiqueta="Categorías"
       />
-      <div className="pt-7 sm:pt-8">
+      <div className="pt-5 sm:pt-6">
         <FormularioCategoria categoria={categoria} />
       </div>
     </>

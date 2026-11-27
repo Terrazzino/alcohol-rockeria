@@ -1,7 +1,5 @@
 import { PATRON_SLUG } from "./slug";
 
-import type { EstadoProductoPublico } from "./catalogo-publico";
-
 export interface RelacionProductoPublica {
   nombre: string;
   slug: string;
@@ -16,7 +14,6 @@ export interface ImagenDetalleProducto {
 export interface VarianteDetalleProducto {
   id: string;
   nombre: string;
-  estaDisponible: boolean;
   precio: string;
   usaPrecioBase: boolean;
 }
@@ -27,9 +24,8 @@ export interface DetalleProductoPublico {
   slug: string;
   descripcion: string;
   precioBase: string;
-  estado: EstadoProductoPublico;
   categoria: RelacionProductoPublica | null;
-  banda: RelacionProductoPublica | null;
+  tematica: RelacionProductoPublica | null;
   imagenes: ImagenDetalleProducto[];
   variantes: VarianteDetalleProducto[];
 }

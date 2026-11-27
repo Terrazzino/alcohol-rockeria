@@ -103,16 +103,16 @@ model VarianteProducto {
 
 model ConfiguracionTienda {
   id                 Int      @id @default(1) @db.SmallInt
-  nombreTienda       String   @map("nombre_tienda")
-  tituloPrincipal    String   @map("titulo_principal")
-  subtituloPrincipal String   @map("subtitulo_principal")
-  numeroWhatsapp     String   @map("numero_whatsapp")
-  urlInstagram       String   @map("url_instagram")
-  direccion          String
-  urlMaps            String   @map("url_maps")
-  horarios           String
-  textoHistoria      String   @map("texto_historia")
-  textoContacto      String   @map("texto_contacto")
+  nombreTienda       String?  @map("nombre_tienda")
+  tituloPrincipal    String?  @map("titulo_principal")
+  subtituloPrincipal String?  @map("subtitulo_principal")
+  numeroWhatsapp     String?  @map("numero_whatsapp")
+  urlInstagram       String?  @map("url_instagram")
+  direccion          String?
+  urlMaps            String?  @map("url_maps")
+  horarios           String?
+  textoHistoria      String?  @map("texto_historia")
+  textoContacto      String?  @map("texto_contacto")
   actualizadoEn      DateTime @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(3)
 
   @@map("configuracion_tienda")

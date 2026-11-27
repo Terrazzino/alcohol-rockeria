@@ -40,8 +40,7 @@ export function FormularioVariante({
   return (
     <form action={ejecutarAccion} noValidate>
       <ContenedorFormularioAdmin
-        titulo={variante ? "Editar variante" : "Nueva variante"}
-        descripcion={`Producto: ${producto.nombre}. Precio base: ${formatearPrecioArgentino(producto.precioBase)}.`}
+        densidad="compacta"
         acciones={
           <>
             <Link
@@ -56,6 +55,12 @@ export function FormularioVariante({
           </>
         }
       >
+        <p className="rounded-sm border border-border bg-background-secondary px-3 py-2 text-sm text-foreground-secondary">
+          <span className="font-semibold text-foreground">
+            {producto.nombre}
+          </span>
+          {" · "}Precio base: {formatearPrecioArgentino(producto.precioBase)}
+        </p>
         {estado.mensaje ? (
           <p
             role="alert"
@@ -115,16 +120,6 @@ export function FormularioVariante({
             required
           />
         </div>
-
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-sm border border-border bg-background-secondary px-4 py-3 text-sm font-semibold text-foreground focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
-          <input
-            type="checkbox"
-            name="estaDisponible"
-            defaultChecked={variante?.estaDisponible ?? true}
-            className="size-5 accent-accent"
-          />
-          Variante disponible
-        </label>
       </ContenedorFormularioAdmin>
     </form>
   );

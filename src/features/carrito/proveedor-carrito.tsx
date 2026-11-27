@@ -92,6 +92,7 @@ interface ContextoCarrito {
   agregar: (seleccion: SeleccionCarrito, cantidad: number) => ResultadoCarrito;
   actualizarCantidad: (clave: string, cantidad: number) => ResultadoCarrito;
   eliminar: (clave: string) => void;
+  reemplazar: (items: ItemCarrito[]) => void;
   vaciar: () => void;
 }
 
@@ -174,6 +175,10 @@ export function ProveedorCarrito({ children }: { children: ReactNode }) {
     (clave: string) => guardar(eliminarItemCarrito(items, clave)),
     [guardar, items],
   );
+  const reemplazar = useCallback(
+    (siguientes: ItemCarrito[]) => guardar(siguientes),
+    [guardar],
+  );
   const vaciar = useCallback(() => guardar(vaciarCarrito()), [guardar]);
 
   const valor = useMemo<ContextoCarrito>(
@@ -185,9 +190,18 @@ export function ProveedorCarrito({ children }: { children: ReactNode }) {
       agregar,
       actualizarCantidad,
       eliminar,
+      reemplazar,
       vaciar,
     }),
-    [actualizarCantidad, agregar, eliminar, hidratado, items, vaciar],
+    [
+      actualizarCantidad,
+      agregar,
+      eliminar,
+      hidratado,
+      items,
+      reemplazar,
+      vaciar,
+    ],
   );
 
   return (

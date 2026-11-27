@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   TAMANO_MAXIMO_IMAGEN,
+  resolverGaleriaTrasEliminar,
+  resumirEstadosCargaImagenes,
   validarArchivoImagen,
   validarDatosImagen,
 } from "./imagenes";
@@ -56,5 +58,41 @@ describe("validarDatosImagen", () => {
         esPrincipal: false,
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("resultados parciales y principal", () => {
+  it("resume cargas guardadas, pendientes y fallidas", () => {
+    expect(
+      resumirEstadosCargaImagenes([
+        "guardada",
+        "guardada",
+        "error",
+        "pendiente",
+      ]),
+    ).toEqual({ total: 4, guardadas: 2, fallidas: 1, pendientes: 1 });
+  });
+
+  it("preserva fotografías existentes y promueve la siguiente al eliminar la principal", () => {
+    const base = {
+      rutaImagen: "https://example.com/imagen.webp",
+      textoAlternativo: "Imagen",
+      orden: 0,
+      creadoEn: new Date("2026-01-01T00:00:00Z"),
+    };
+    const resultado = resolverGaleriaTrasEliminar(
+      [
+        { ...base, id: "principal", esPrincipal: true },
+        { ...base, id: "segunda", esPrincipal: false, orden: 1 },
+        { ...base, id: "tercera", esPrincipal: false, orden: 2 },
+      ],
+      "principal",
+    );
+
+    expect(resultado.map(({ id }) => id)).toEqual(["segunda", "tercera"]);
+    expect(resultado.map(({ esPrincipal }) => esPrincipal)).toEqual([
+      true,
+      false,
+    ]);
   });
 });

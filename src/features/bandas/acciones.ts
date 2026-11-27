@@ -50,16 +50,16 @@ function esErrorPrisma(
 function errorFormulario(error: unknown): EstadoFormularioBanda {
   if (esErrorPrisma(error) && error.code === "P2002") {
     return {
-      mensaje: "No se pudo guardar la banda.",
-      errores: { slug: "Ya existe una banda con este slug." },
+      mensaje: "No se pudo guardar la temática.",
+      errores: { slug: "Ya existe una temática con este slug." },
     };
   }
 
   if (esErrorPrisma(error) && error.code === "P2025") {
-    return { mensaje: "La banda ya no existe." };
+    return { mensaje: "La temática ya no existe." };
   }
 
-  console.error("Error al guardar la banda", error);
+  console.error("Error al guardar la temática", error);
   return { mensaje: "Ocurrió un error al guardar. Intentá nuevamente." };
 }
 
@@ -95,7 +95,7 @@ export async function accionActualizarBanda(
   await exigirAdministradorActivo();
 
   if (!esquemaId.safeParse(id).success) {
-    return { mensaje: "El identificador de la banda no es válido." };
+    return { mensaje: "El identificador de la temática no es válido." };
   }
 
   const resultado = validarBanda(leerFormulario(formulario));
@@ -126,7 +126,7 @@ export async function accionCambiarVisibilidadBanda(
   await exigirAdministradorActivo();
 
   if (!esquemaId.safeParse(id).success) {
-    return { mensaje: "El identificador de la banda no es válido." };
+    return { mensaje: "El identificador de la temática no es válido." };
   }
 
   try {
@@ -134,14 +134,14 @@ export async function accionCambiarVisibilidadBanda(
     revalidatePath("/admin/bandas");
     return {
       exito: true,
-      mensaje: estaVisible ? "Banda visible." : "Banda oculta.",
+      mensaje: estaVisible ? "Temática visible." : "Temática oculta.",
     };
   } catch (error) {
     if (esErrorPrisma(error) && error.code === "P2025") {
-      return { mensaje: "La banda ya no existe." };
+      return { mensaje: "La temática ya no existe." };
     }
 
-    console.error("Error al cambiar la visibilidad de la banda", error);
+    console.error("Error al cambiar la visibilidad de la temática", error);
     return { mensaje: "No se pudo cambiar la visibilidad." };
   }
 }
@@ -154,19 +154,19 @@ export async function accionEliminarBanda(
   await exigirAdministradorActivo();
 
   if (!esquemaId.safeParse(id).success) {
-    return { mensaje: "El identificador de la banda no es válido." };
+    return { mensaje: "El identificador de la temática no es válido." };
   }
 
   try {
     await eliminarBanda(id);
     revalidatePath("/admin/bandas");
-    return { exito: true, mensaje: "Banda eliminada." };
+    return { exito: true, mensaje: "Temática eliminada." };
   } catch (error) {
     if (esErrorPrisma(error) && error.code === "P2025") {
-      return { mensaje: "La banda ya no existe." };
+      return { mensaje: "La temática ya no existe." };
     }
 
-    console.error("Error al eliminar la banda", error);
-    return { mensaje: "No se pudo eliminar la banda." };
+    console.error("Error al eliminar la temática", error);
+    return { mensaje: "No se pudo eliminar la temática." };
   }
 }

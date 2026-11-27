@@ -68,6 +68,23 @@ export function obtenerImagenPorId(productoId: string, id: string) {
   });
 }
 
+export function obtenerImagenPorCarga(productoId: string, cargaId: string) {
+  return clientePrisma.imagenProducto.findFirst({
+    where: {
+      productoId,
+      rutaImagen: { contains: `/${cargaId}-` },
+    },
+    select: seleccionImagen,
+  });
+}
+
+export function obtenerImagenPorRuta(productoId: string, rutaImagen: string) {
+  return clientePrisma.imagenProducto.findFirst({
+    where: { productoId, rutaImagen },
+    select: seleccionImagen,
+  });
+}
+
 export function crearImagen(
   productoId: string,
   rutaImagen: string,

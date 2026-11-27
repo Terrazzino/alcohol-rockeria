@@ -38,8 +38,7 @@ export function FormularioCategoria({ categoria }: FormularioCategoriaProps) {
   return (
     <form action={ejecutarAccion} noValidate>
       <ContenedorFormularioAdmin
-        titulo={categoria ? "Editar categoría" : "Nueva categoría"}
-        descripcion="Definí cómo se identifica, ordena y muestra esta categoría."
+        densidad="compacta"
         acciones={
           <>
             <Link

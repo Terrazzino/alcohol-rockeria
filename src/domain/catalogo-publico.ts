@@ -1,26 +1,23 @@
-import type { EstadoProductoDominio } from "./productos";
 import { PATRON_SLUG } from "./slug";
 
 export const PRODUCTOS_POR_PAGINA = 12;
 export const LONGITUD_MAXIMA_BUSQUEDA_CATALOGO = 120;
 
-export type EstadoProductoPublico = Exclude<EstadoProductoDominio, "OCULTO">;
-export type DisponibilidadCatalogo = "disponible" | "sin-stock";
 export type ValorParametroCatalogo = string | string[] | undefined;
 
 export interface ParametrosUrlCatalogo {
   buscar?: ValorParametroCatalogo;
   categoria?: ValorParametroCatalogo;
+  tematica?: ValorParametroCatalogo;
+  /** Compatibilidad con enlaces anteriores. */
   banda?: ValorParametroCatalogo;
-  disponibilidad?: ValorParametroCatalogo;
   pagina?: ValorParametroCatalogo;
 }
 
 export interface CriteriosCatalogo {
   buscar: string;
   categoria: string | null;
-  banda: string | null;
-  disponibilidad: DisponibilidadCatalogo | null;
+  tematica: string | null;
   pagina: number;
 }
 
@@ -31,7 +28,7 @@ export interface CategoriaPublica {
   urlImagen: string | null;
 }
 
-export interface BandaPublica {
+export interface TematicaPublica {
   id: string;
   nombre: string;
   slug: string;
@@ -48,9 +45,8 @@ export interface ProductoPublico {
   nombre: string;
   slug: string;
   precioBase: string;
-  estado: EstadoProductoPublico;
   destacado: boolean;
-  banda: BandaPublica | null;
+  tematica: TematicaPublica | null;
   imagen: ImagenProductoPublica | null;
 }
 
@@ -66,7 +62,7 @@ export interface PaginacionCatalogo {
 
 export interface CatalogoPublico {
   categorias: CategoriaPublica[];
-  bandas: BandaPublica[];
+  tematicas: TematicaPublica[];
   productos: ProductoPublico[];
   paginacion: PaginacionCatalogo;
   criterios: CriteriosCatalogo;
@@ -88,23 +84,13 @@ function normalizarSlug(valor: ValorParametroCatalogo): string | null {
   return slug.length <= 120 && PATRON_SLUG.test(slug) ? slug : null;
 }
 
-function normalizarDisponibilidad(
-  valor: ValorParametroCatalogo,
-): DisponibilidadCatalogo | null {
-  const disponibilidad = primerValor(valor);
-  return disponibilidad === "disponible" || disponibilidad === "sin-stock"
-    ? disponibilidad
-    : null;
-}
-
 export function normalizarCriteriosCatalogo(
   parametros: ParametrosUrlCatalogo,
 ): CriteriosCatalogo {
   return {
     buscar: normalizarBusqueda(parametros.buscar),
     categoria: normalizarSlug(parametros.categoria),
-    banda: normalizarSlug(parametros.banda),
-    disponibilidad: normalizarDisponibilidad(parametros.disponibilidad),
+    tematica: normalizarSlug(parametros.tematica ?? parametros.banda),
     pagina: normalizarPaginaCatalogo(parametros.pagina),
   };
 }
@@ -112,15 +98,15 @@ export function normalizarCriteriosCatalogo(
 export function limitarCriteriosAOpcionesVisibles(
   criterios: CriteriosCatalogo,
   categorias: CategoriaPublica[],
-  bandas: BandaPublica[],
+  tematicas: TematicaPublica[],
 ): CriteriosCatalogo {
   return {
     ...criterios,
     categoria: categorias.some(({ slug }) => slug === criterios.categoria)
       ? criterios.categoria
       : null,
-    banda: bandas.some(({ slug }) => slug === criterios.banda)
-      ? criterios.banda
+    tematica: tematicas.some(({ slug }) => slug === criterios.tematica)
+      ? criterios.tematica
       : null,
   };
 }
@@ -128,12 +114,7 @@ export function limitarCriteriosAOpcionesVisibles(
 export function tieneCriteriosCatalogoActivos(
   criterios: CriteriosCatalogo,
 ): boolean {
-  return Boolean(
-    criterios.buscar ||
-    criterios.categoria ||
-    criterios.banda ||
-    criterios.disponibilidad,
-  );
+  return Boolean(criterios.buscar || criterios.categoria || criterios.tematica);
 }
 
 export function crearParametrosUrlCatalogo(
@@ -144,10 +125,7 @@ export function crearParametrosUrlCatalogo(
 
   if (criterios.buscar) parametros.set("buscar", criterios.buscar);
   if (criterios.categoria) parametros.set("categoria", criterios.categoria);
-  if (criterios.banda) parametros.set("banda", criterios.banda);
-  if (criterios.disponibilidad) {
-    parametros.set("disponibilidad", criterios.disponibilidad);
-  }
+  if (criterios.tematica) parametros.set("tematica", criterios.tematica);
   if (pagina > 1) parametros.set("pagina", pagina.toString());
 
   return parametros.toString();

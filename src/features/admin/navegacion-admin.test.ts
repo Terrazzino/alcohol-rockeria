@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { esRutaAdminActiva } from "./navegacion-admin";
+import {
+  esRutaAdminActiva,
+  gruposNavegacionAdmin,
+  seccionesNavegacionAdmin,
+} from "./navegacion-admin";
 
 describe("esRutaAdminActiva", () => {
   it("activa el dashboard solamente en la raíz administrativa", () => {
@@ -21,5 +25,31 @@ describe("esRutaAdminActiva", () => {
     expect(
       esRutaAdminActiva("/admin/productos-archivados", "/admin/productos"),
     ).toBe(false);
+  });
+});
+
+describe("navegación administrativa", () => {
+  it("agrupa los accesos principales en el orden de trabajo", () => {
+    expect(gruposNavegacionAdmin.map(({ etiqueta }) => etiqueta)).toEqual([
+      "Principal",
+      "Catálogo",
+      "Gestión",
+      "Tienda",
+    ]);
+    expect(seccionesNavegacionAdmin.map(({ etiqueta }) => etiqueta)).toEqual([
+      "Resumen",
+      "Productos",
+      "Categorías",
+      "Temáticas",
+      "Precios",
+      "Configuración",
+    ]);
+  });
+
+  it("mantiene imágenes y talles fuera de la navegación principal", () => {
+    const rutas = seccionesNavegacionAdmin.map(({ href }) => href);
+
+    expect(rutas).not.toContain("/admin/imagenes");
+    expect(rutas).not.toContain("/admin/variantes");
   });
 });

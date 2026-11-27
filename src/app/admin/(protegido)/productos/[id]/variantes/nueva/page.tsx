@@ -30,7 +30,7 @@ export default async function PaginaNuevaVariante({
         descripcion={`Agregá una opción para “${producto.nombre}”.`}
         etiqueta="Variantes"
       />
-      <div className="pt-7 sm:pt-8">
+      <div className="pt-5 sm:pt-6">
         <FormularioVariante producto={producto} />
       </div>
     </>

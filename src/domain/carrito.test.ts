@@ -13,7 +13,9 @@ import {
   deserializarCarrito,
   eliminarItemCarrito,
   esCantidadCarritoValida,
+  reconciliarItemsCarrito,
   serializarCarrito,
+  validarItemsCarrito,
   vaciarCarrito,
   type SeleccionCarrito,
 } from "./carrito";
@@ -114,6 +116,73 @@ describe("operaciones del carrito", () => {
         1,
       ),
     ).toBe(items);
+  });
+});
+
+describe("validarItemsCarrito", () => {
+  it("acepta instantáneas válidas y rechaza variantes manipuladas", () => {
+    const item = { ...crearSeleccion(), cantidad: 1 };
+    expect(validarItemsCarrito([item])).toEqual([item]);
+    expect(
+      validarItemsCarrito([
+        { ...item, variante: { id: "invalido", nombre: "XL" } },
+      ]),
+    ).toBeNull();
+  });
+});
+
+describe("reconciliarItemsCarrito", () => {
+  it("actualiza nombre y precio de una variante vigente", () => {
+    const item = {
+      ...crearSeleccion({ id: VARIANTE_M_ID, nombre: "Talle M" }),
+      cantidad: 2,
+    };
+    const resultado = reconciliarItemsCarrito(
+      [item],
+      [
+        {
+          id: PRODUCTO_ID,
+          nombre: "Remera Metallica actualizada",
+          slug: "remera-metallica",
+          precioBase: "26000",
+          imagen: null,
+          variantes: [
+            { id: VARIANTE_M_ID, nombre: "Talle Medium", precio: "27000" },
+          ],
+        },
+      ],
+    );
+
+    expect(resultado.actualizados).toBe(1);
+    expect(resultado.eliminados).toEqual([]);
+    expect(resultado.items[0]).toMatchObject({
+      nombre: "Remera Metallica actualizada",
+      precioUnitario: "27000",
+      variante: { id: VARIANTE_M_ID, nombre: "Talle Medium" },
+    });
+  });
+
+  it("quita selecciones con una variante eliminada", () => {
+    const item = {
+      ...crearSeleccion({ id: VARIANTE_L_ID, nombre: "Talle L" }),
+      cantidad: 1,
+    };
+    const resultado = reconciliarItemsCarrito(
+      [item],
+      [
+        {
+          id: PRODUCTO_ID,
+          nombre: item.nombre,
+          slug: item.slug,
+          precioBase: item.precioUnitario,
+          imagen: null,
+          variantes: [],
+        },
+      ],
+    );
+
+    expect(resultado.items).toEqual([]);
+    expect(resultado.eliminados).toEqual(["Remera Metallica / Talle L"]);
   });
 });
 

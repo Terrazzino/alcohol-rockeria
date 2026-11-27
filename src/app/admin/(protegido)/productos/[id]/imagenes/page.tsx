@@ -52,7 +52,7 @@ export default async function PaginaImagenesProducto({
               href="/admin/imagenes"
               className={buttonStyles({ variant: "secondary" })}
             >
-              Ver productos
+              Todas las imágenes
             </Link>
             <Link
               href="/admin/productos"
@@ -67,17 +67,17 @@ export default async function PaginaImagenesProducto({
       {resultado === "subida" ? (
         <p
           role="status"
-          className="mt-6 rounded-sm border border-success/40 bg-success-soft p-4 text-sm text-success"
+          className="mt-4 rounded-sm border border-success/40 bg-success-soft p-3 text-sm text-success"
         >
           La imagen se subió correctamente.
         </p>
       ) : null}
 
-      <div className="mt-7">
+      <div className="mt-5">
         <FormularioSubidaImagen productoId={producto.id} />
       </div>
 
-      <div className="pt-7 sm:pt-8">
+      <div className="pt-5 sm:pt-6">
         {imagenes.length === 0 ? (
           <EstadoVacioAdmin
             titulo="Este producto no tiene imágenes"

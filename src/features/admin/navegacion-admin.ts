@@ -15,56 +15,73 @@ export interface SeccionNavegacionAdmin {
   descripcion: string;
 }
 
-export const seccionesNavegacionAdmin: readonly SeccionNavegacionAdmin[] = [
+export interface GrupoNavegacionAdmin {
+  etiqueta: string;
+  secciones: readonly SeccionNavegacionAdmin[];
+}
+
+export const gruposNavegacionAdmin: readonly GrupoNavegacionAdmin[] = [
   {
-    etiqueta: "Dashboard",
-    href: "/admin",
-    icono: "dashboard",
-    descripcion: "Vista general del panel.",
+    etiqueta: "Principal",
+    secciones: [
+      {
+        etiqueta: "Resumen",
+        href: "/admin",
+        icono: "dashboard",
+        descripcion: "Acciones principales del panel.",
+      },
+    ],
   },
   {
-    etiqueta: "Categorías",
-    href: "/admin/categorias",
-    icono: "categorias",
-    descripcion: "Organización principal del catálogo.",
+    etiqueta: "Catálogo",
+    secciones: [
+      {
+        etiqueta: "Productos",
+        href: "/admin/productos",
+        icono: "productos",
+        descripcion: "Información y publicación del catálogo.",
+      },
+      {
+        etiqueta: "Categorías",
+        href: "/admin/categorias",
+        icono: "categorias",
+        descripcion: "Organización principal del catálogo.",
+      },
+      {
+        etiqueta: "Temáticas",
+        href: "/admin/bandas",
+        icono: "bandas",
+        descripcion: "Bandas, equipos y otras temáticas.",
+      },
+    ],
   },
   {
-    etiqueta: "Bandas",
-    href: "/admin/bandas",
-    icono: "bandas",
-    descripcion: "Bandas asociadas a los productos.",
+    etiqueta: "Gestión",
+    secciones: [
+      {
+        etiqueta: "Precios",
+        href: "/admin/precios",
+        icono: "precios",
+        descripcion: "Edición individual y actualizaciones masivas.",
+      },
+    ],
   },
   {
-    etiqueta: "Productos",
-    href: "/admin/productos",
-    icono: "productos",
-    descripcion: "Información y disponibilidad del catálogo.",
-  },
-  {
-    etiqueta: "Variantes",
-    href: "/admin/variantes",
-    icono: "variantes",
-    descripcion: "Talles, colores y opciones de producto.",
-  },
-  {
-    etiqueta: "Imágenes",
-    href: "/admin/imagenes",
-    icono: "imagenes",
-    descripcion: "Material visual del catálogo.",
-  },
-  {
-    etiqueta: "Precios",
-    href: "/admin/precios",
-    icono: "precios",
-    descripcion: "Edición individual y actualizaciones masivas.",
-  },
-  {
-    etiqueta: "Configuración",
-    href: "/admin/configuracion",
-    icono: "configuracion",
-    descripcion: "Datos públicos del comercio.",
+    etiqueta: "Tienda",
+    secciones: [
+      {
+        etiqueta: "Configuración",
+        href: "/admin/configuracion",
+        icono: "configuracion",
+        descripcion: "Datos públicos del comercio.",
+      },
+    ],
   },
 ] as const;
+
+export const seccionesNavegacionAdmin = gruposNavegacionAdmin.flatMap(
+  ({ secciones }) => secciones,
+);
 
 export function esRutaAdminActiva(rutaActual: string, href: string) {
   if (href === "/admin") {

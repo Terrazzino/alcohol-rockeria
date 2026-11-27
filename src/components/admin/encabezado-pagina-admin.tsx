@@ -20,16 +20,16 @@ export function EncabezadoPaginaAdmin({
   return (
     <header
       className={cn(
-        "flex flex-col gap-5 border-b border-border pb-7 sm:flex-row sm:items-end sm:justify-between",
+        "flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between",
         className,
       )}
     >
       <div className="min-w-0 max-w-3xl">
         <p className="eyebrow">{etiqueta}</p>
-        <h1 className="mt-3 font-display text-4xl font-bold uppercase leading-[0.95] tracking-wide text-foreground sm:text-5xl">
+        <h1 className="mt-2 font-display text-3xl font-bold uppercase leading-none tracking-[0.035em] text-foreground sm:text-4xl">
           {titulo}
         </h1>
-        <p className="mt-4 max-w-2xl text-sm leading-6 text-foreground-secondary sm:text-base sm:leading-7">
+        <p className="mt-2.5 max-w-2xl text-sm leading-6 text-foreground-secondary">
           {descripcion}
         </p>
       </div>

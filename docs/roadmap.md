@@ -179,7 +179,7 @@ Crear la persistencia inicial con Prisma ORM y PostgreSQL alojado en Neon.
 - eliminar;
 - nombre;
 - precio opcional;
-- disponibilidad;
+- orden y precio específico;
 - orden.
 
 ---
@@ -220,7 +220,7 @@ Resolver uno de los principales casos administrativos.
 - confirmación;
 - cálculo testeado.
 
-La actualización masiva permite aumentos y disminuciones con hasta dos decimales, aplica a todos los productos, categoría, banda o selección manual y excluye productos ocultos salvo inclusión explícita. El preview incluye precios base y precios específicos de variantes. Los cálculos usan centavos enteros, redondeo al centavo más cercano con empates hacia arriba y persistencia atómica mediante una transacción Prisma serializable.
+La actualización masiva permite aumentos y disminuciones con hasta dos decimales, aplica a todos los productos, categoría, temática o selección manual y excluye productos ocultos salvo inclusión explícita. El preview incluye precios base y precios específicos de variantes. Los cálculos usan centavos enteros, redondeo al centavo más cercano con empates hacia arriba y persistencia atómica mediante una transacción Prisma serializable.
 
 ---
 
@@ -264,7 +264,7 @@ Construir la navegación pública después de validar la carga manual mediante l
 - paginación o carga apropiada;
 - empty states.
 
-La portada consume categorías y bandas visibles y productos activos o sin stock desde PostgreSQL mediante consultas Prisma del lado servidor. El listado está paginado de a 12 elementos, respeta el orden administrativo, utiliza precios y estados reales y selecciona la imagen principal —o la primera según el orden configurado— con su texto alternativo. Los productos ocultos no se exponen y los casos sin datos, sin imagen o con error tienen estados explícitos. No se conectó todavía la configuración de tienda ni se adelantaron búsqueda, filtros o detalle de producto.
+La portada consume categorías y temáticas visibles y productos publicados desde PostgreSQL mediante consultas Prisma del lado servidor. El listado está paginado de a 12 elementos, respeta el orden administrativo, utiliza precios reales y selecciona la imagen principal —o la primera según el orden configurado— con su texto alternativo. Los productos ocultos no se exponen y los casos sin datos, sin imagen o con error tienen estados explícitos.
 
 ---
 
@@ -276,12 +276,11 @@ La portada consume categorías y bandas visibles y productos activos o sin stock
 
 - búsqueda;
 - filtro por categoría;
-- filtro por banda;
-- filtro por disponibilidad;
+- filtro por temática;
 - estado en URL cuando sea conveniente;
 - experiencia mobile clara.
 
-La búsqueda se ejecuta en PostgreSQL sobre nombre y descripción del producto, categoría y banda. Los filtros públicos por categoría, banda y disponibilidad se combinan como intersección y respetan visibilidad y estado. Los criterios normalizados se representan en la URL, se conservan entre páginas y se restablecen a la primera página al aplicar cambios. La interfaz incluye resumen de criterios, limpieza y un estado vacío específico sin adelantar detalle, carrito ni funciones posteriores.
+La búsqueda se ejecuta en PostgreSQL sobre nombre y descripción del producto, categoría y temática. Los filtros públicos por categoría y temática se combinan como intersección y respetan visibilidad y publicación. Los criterios normalizados se representan en la URL y `banda` se acepta como alias anterior de `tematica`.
 
 ---
 
@@ -294,15 +293,14 @@ La búsqueda se ejecuta en PostgreSQL sobre nombre y descripción del producto, 
 - galería;
 - descripción;
 - precio;
-- banda;
+- temática;
 - categoría;
 - variantes;
-- disponibilidad;
 - selector de cantidad;
 - botón de carrito;
 - botón de consulta individual.
 
-La ruta pública `/productos/[slug]` muestra datos reales mediante una consulta Prisma server-side y excluye productos ocultos. Incluye galería ordenada, estado sin imagen, descripción, precio base, relaciones públicas, disponibilidad general y variantes con disponibilidad y precio efectivo propios. Los slugs inválidos, inexistentes u ocultos resuelven con `notFound()`. El selector y las acciones de carrito y consulta se representan deshabilitados, sin adelantar la persistencia del carrito ni la integración con WhatsApp de las fases siguientes.
+La ruta pública `/productos/[slug]` muestra datos reales mediante una consulta Prisma server-side y excluye productos ocultos. Incluye galería ordenada, estado sin imagen, descripción, precio base, relaciones públicas y talles con precio efectivo propio o heredado. No muestra ni aplica stock o disponibilidad.
 
 ---
 
@@ -331,7 +329,7 @@ Permitir armar un pedido sin cobrar.
 - reserva de stock;
 - orden confirmada.
 
-El carrito usa estado React y persistencia local versionada, validada y segura ante datos corruptos. Distingue cada combinación producto/variante, acumula selecciones idénticas y permite modificar cantidades, eliminar, vaciar con confirmación y consultar subtotales y total informativos. Los productos sin stock y las variantes no disponibles no se pueden agregar. Los precios persistidos se tratan como instantáneas no autoritativas y se actualizan al volver a agregar la combinación; la confirmación definitiva queda para la consulta. No se implementó generación de mensajes ni apertura de WhatsApp.
+El carrito usa estado React y persistencia local versionada, validada y segura ante datos corruptos. Distingue cada combinación producto/variante, permite modificar cantidades y muestra totales informativos. Antes de habilitar WhatsApp reconcilia sus instantáneas con los productos y talles actuales; actualiza cambios y quita referencias eliminadas. No administra stock ni crea pedidos.
 
 ---
 
@@ -358,14 +356,14 @@ El carrito genera mediante reglas puras y testeadas un mensaje legible con produ
 
 - hero;
 - categorías;
-- bandas;
+- temáticas;
 - destacados;
 - trayectoria;
 - ubicación;
 - redes;
 - WhatsApp.
 
-La Home definitiva conserva el catálogo real con búsqueda, filtros y paginación, y suma una portada editorial construida con datos administrados. El hero, la trayectoria, la ubicación, los horarios y el contacto consumen server-side el registro único validado de `ConfiguracionTienda`. Las categorías y bandas visibles respetan el orden administrativo, muestran sus imágenes cuando existen y enlazan a los filtros públicos actuales. Se consultan como máximo cuatro productos destacados en estado `ACTIVO` o `SIN_STOCK`, reutilizando `TarjetaProducto` y las mismas reglas de imagen, precio y estado del catálogo. Instagram, Maps y el WhatsApp general utilizan enlaces externos seguros; el enlace general no genera un carrito ni un mensaje vacío. Todos los bloques contemplan configuración, colecciones e imágenes ausentes sin datos demo. No se modificaron el schema Prisma, las migraciones ni las dependencias.
+La Home definitiva conserva el catálogo real con búsqueda, filtros y paginación, y suma una portada editorial construida con datos administrados. Las categorías y temáticas visibles respetan el orden administrativo y enlazan a filtros públicos. Se consultan como máximo cuatro productos destacados publicados, sin mostrar estados de stock.
 
 ---
 
@@ -374,6 +372,121 @@ La Home definitiva conserva el catálogo real con búsqueda, filtros y paginaci�
 ## Estado
 
 Pendiente de cierre. La auditoría de código y las verificaciones automáticas se completaron, y se corrigieron los hallazgos funcionales y de seguridad con solución compatible. La matriz manual sobre navegador, base de prueba y Vercel Blob queda explícitamente pendiente en [`qa-manual.md`](qa-manual.md).
+
+Durante esta fase se aprobó una entrega adicional para simplificar la carga de productos. No implica el cierre de la fase ni el inicio del deploy.
+
+También se aprobó la corrección de `ConfiguracionTienda`: los diez campos de contenido pasan a ser opcionales, se guardan por secciones independientes y el consumo público admite configuraciones parciales. La migración queda versionada pero no se aplica contra Neon en esta entrega.
+
+## Ajuste aprobado de carga de productos
+
+- seleccionar o crear categoría desde el formulario de producto;
+- seleccionar o crear una temática opcional desde el mismo formulario;
+- presentar `Banda` como “Temática” sin renombrar la tabla ni la relación física;
+- mantener las páginas de categorías y temáticas como listados y espacios de mantenimiento avanzado;
+- integrar talles opcionales mediante `VarianteProducto`, preservando IDs, SKU y precios específicos;
+- guardar producto, clasificaciones y talles de forma atómica;
+- administrar únicamente Publicado/Oculto;
+- retirar filtros, badges y bloqueos de stock o disponibilidad;
+- conservar `SIN_STOCK` y `esta_disponible` como datos históricos sin limpieza destructiva;
+- reconciliar el carrito persistido con productos y variantes actuales antes de generar WhatsApp;
+- conservar en WhatsApp la aclaración de que precio y disponibilidad se confirman con el comercio;
+- actualizar pruebas y documentación sin marcar la Fase 18 como completada.
+
+No se ejecutan migraciones ni modificaciones directas sobre Neon. Una limpieza futura de estados históricos requiere primero auditar los registros `SIN_STOCK` y una decisión explícita sobre su publicación.
+
+## Corrección aprobada de configuración del comercio
+
+- conservar el singleton con `id = 1`;
+- permitir `NULL` en nombre, portada, WhatsApp, Instagram, ubicación, horarios y textos institucionales;
+- convertir campos vacíos en `NULL` y validar estrictamente los valores presentes;
+- guardar cuatro secciones independientes sin sobrescribir datos ajenos;
+- confirmar cada guardado dentro de su formulario sin recargar ni perder cambios pendientes;
+- omitir en la Home enlaces y secciones sin contenido, conservando los demás campos válidos;
+- mantener la consulta pública de WhatsApp independiente;
+- versionar la migración que elimina los `NOT NULL`, sin ejecutarla sobre Neon;
+- mantener la Fase 18 pendiente de cierre.
+
+## Rediseño UX/UI — Entrega 1
+
+- establecer una escala administrativa más compacta de tipografía y espaciado;
+- agrupar la navegación en Resumen, Catálogo, Gestión y Tienda;
+- mantener Imágenes y Talles fuera del menú principal, accesibles desde Productos;
+- usar un drawer accesible en móvil y conservar controles táctiles de al menos 44 px;
+- orientar el dashboard a Nuevo producto, Gestionar catálogo y Ver sitio público;
+- compactar el login y los formularios administrativos sin alterar su lógica;
+- conservar las variantes predeterminadas de los controles compartidos para evitar regresiones públicas;
+- mantener abiertas las siguientes entregas del rediseño y la Fase 18.
+
+## Rediseño UX/UI — Entrega 2
+
+- compactar el listado administrativo de productos en móvil y escritorio;
+- mostrar una miniatura por producto sin alterar la gestión de imágenes;
+- priorizar nombre, categoría, temática, precio y estado;
+- mantener Editar, Imágenes y Talles como accesos directos y agrupar las acciones secundarias;
+- ordenar el formulario en Información principal, Talles e Información adicional;
+- conservar montados los campos plegados y abrirlos cuando contengan errores;
+- preservar IDs, SKU, precios específicos y confirmaciones de eliminación de talles;
+- mantener las siguientes entregas del rediseño y la Fase 18 abiertas.
+
+## Rediseño UX/UI — Entrega 3
+
+- seleccionar varias fotografías desde la creación o edición del producto;
+- mostrar previews locales y exigir texto alternativo por archivo;
+- guardar primero producto y talles mediante la transacción existente;
+- subir cada fotografía en una Server Action independiente de hasta 4 MB;
+- informar progreso, fallos parciales y reintentos sin duplicar el producto;
+- usar IDs estables y huellas SHA-256 para recuperar respuestas perdidas sin sobrescribir archivos distintos;
+- compensar el Blob cuando falle la persistencia de su relación en PostgreSQL;
+- mostrar en edición una galería compacta para eliminar y definir la principal;
+- conservar la pantalla avanzada de imágenes como herramienta secundaria;
+- mantener las siguientes entregas del rediseño y la Fase 18 abiertas.
+
+## Rediseño UX/UI — Entrega 4
+
+- compactar la preparación y el preview de actualizaciones masivas de precios;
+- mostrar el total de productos marcados en la selección manual;
+- diferenciar visualmente precios actuales y propuestos en tarjetas móviles y tabla;
+- conservar alcance, cálculos, validaciones, advertencias y confirmación atómica;
+- compactar la edición individual sin perder accesos a producto y variantes;
+- mantener los cuatro formularios independientes de configuración;
+- señalar que sus campos son opcionales y conservar feedback por sección;
+- reutilizar controles compactos con objetivos táctiles accesibles;
+- mantener abiertas las siguientes entregas del rediseño y la Fase 18.
+
+## Rediseño UX/UI — Entrega 5
+
+- reducir la altura del Hero y priorizar su acceso al catálogo;
+- ubicar productos destacados y catálogo antes de la navegación editorial;
+- usar cuadrículas compactas de dos, tres y cuatro columnas según el ancho;
+- priorizar fotografía, nombre, precio y temática en las tarjetas;
+- agrupar los filtros en un panel desplegable accesible en móvil;
+- permitir quitar búsqueda, categoría o temática de forma individual;
+- conservar paginación, parámetros de URL y compatibilidad con `banda`;
+- compactar categorías, temáticas, información local, contacto y footer;
+- clarificar el acceso al catálogo, carrito y navegación en el encabezado público;
+- mantener la Entrega 6 y la Fase 18 abiertas.
+
+## Rediseño UX/UI — Entrega 6
+
+- convertir la galería del detalle en una imagen principal con miniaturas seleccionables;
+- compactar nombre, temática, precio, descripción y talles;
+- priorizar Agregar al carrito y mantener WhatsApp como alternativa;
+- reemplazar los controles extensos de cantidad por un stepper accesible;
+- compactar tarjetas, subtotales y resumen del carrito;
+- mantener total y WhatsApp en una barra móvil con soporte de safe-area;
+- conservar persistencia, reconciliación y formato del mensaje sin cambios;
+- ampliar el checklist final de QA manual sin marcar recorridos no ejecutados;
+- mantener la Fase 18 abierta hasta completar la revisión manual.
+
+## Aislamiento preventivo de Vercel Blob
+
+- separar los Blob stores de desarrollo y producción y declarar una identidad esperada por entorno;
+- contemplar la prioridad de OIDC y el fallback al token del SDK, bloqueando configuraciones ausentes, contradictorias o dirigidas a otro store;
+- validar protocolo, hostname exacto y pathname antes de cualquier eliminación física;
+- permitir que una acción administrativa quite referencias heredadas de PostgreSQL sin borrar archivos del almacenamiento de origen;
+- aplicar la misma barrera a eliminaciones individuales, productos con imágenes mixtas, compensaciones y recuperación idempotente;
+- conservar intactas las referencias heredadas existentes hasta una acción administrativa explícita;
+- mantener la Fase 18 abierta y la validación manual pendiente.
 
 `npm audit` ya no informa vulnerabilidades críticas ni alertas en las dependencias runtime corregibles detectadas. Mantiene alertas altas transitivas en ESLint y Prisma CLI para las que actualmente propone downgrades mayores incompatibles; no se aplicó `--force`. Deben reevaluarse antes del deploy cuando exista una actualización compatible de sus mantenedores.
 

@@ -34,7 +34,7 @@ export default async function PaginaProductos({
     <>
       <EncabezadoPaginaAdmin
         titulo="Productos"
-        descripcion="Gestioná la información, disponibilidad y relaciones de cada producto del catálogo."
+        descripcion="Gestioná la información, publicación y relaciones de cada producto del catálogo."
         etiqueta="Catálogo"
         acciones={
           <Link href="/admin/productos/nuevo" className={buttonStyles()}>
@@ -46,13 +46,13 @@ export default async function PaginaProductos({
       {mensaje ? (
         <p
           role="status"
-          className="mt-6 rounded-sm border border-success/40 bg-success-soft p-4 text-sm text-success"
+          className="mt-4 rounded-sm border border-success/40 bg-success-soft p-3 text-sm text-success"
         >
           {mensaje}
         </p>
       ) : null}
 
-      <div className="pt-7 sm:pt-8">
+      <div className="pt-5 sm:pt-6">
         {productos.length === 0 ? (
           <EstadoVacioAdmin
             titulo="No hay productos todavía"
