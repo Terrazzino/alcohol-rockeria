@@ -113,6 +113,11 @@ Esta lista complementa las verificaciones automáticas de la Fase 18. **Ningún 
 
 ## Integraciones y operación
 
+- [ ] Confirmar que `DATABASE_URL` y `DIRECT_URL` pertenecen al mismo endpoint, región, proveedor y base de desarrollo antes de ejecutar recorridos con datos.
+- [ ] Ejecutar `prisma generate` y `prisma validate` en un clon limpio sin variables PostgreSQL; comprobar que no intenten conectarse.
+- [ ] Probar configuraciones PostgreSQL ausentes, parciales, contradictorias y con parámetros duplicados; comprobar que aplicación, Prisma CLI y `admin:crear` fallen antes de construir un cliente y sin revelar secretos.
+- [ ] Confirmar que Local, Development y Preview rechazan el endpoint declarado en `DATABASE_PRODUCTION_ENDPOINT_ID`, incluso si las demás variables coinciden entre sí.
+- [ ] Confirmar que Vercel Production exige el endpoint productivo y que las variables de sistema `VERCEL` y `VERCEL_ENV` están expuestas.
 - [ ] Ejecutar el flujo completo contra PostgreSQL/Neon de prueba y comprobar migraciones pendientes antes del deploy.
 - [ ] Ejecutar carga y borrado reales contra Vercel Blob de prueba, incluida una caída simulada del proveedor.
 - [ ] Confirmar que `BLOB_EXPECTED_STORE_ID`, `BLOB_STORE_ID` y el store del token corresponden al mismo almacenamiento del entorno antes de modificar imágenes.

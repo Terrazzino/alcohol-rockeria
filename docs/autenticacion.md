@@ -15,7 +15,7 @@ El flujo es:
 
 ## Variables de entorno
 
-Además de `DATABASE_URL` y `DIRECT_URL`, `.env.local` necesita:
+Además de las URLs y las tres variables de identidad PostgreSQL documentadas en [`base-de-datos.md`](base-de-datos.md), `.env.local` necesita:
 
 ```dotenv
 AUTH_SECRET="un-secreto-aleatorio-seguro"
@@ -52,7 +52,7 @@ ADMIN_CONTRASENA="contraseña-temporal-segura" \
 npm run admin:crear
 ```
 
-Usar una terminal privada y evitar reutilizar la contraseña del ejemplo. El script normaliza el correo, valida los datos, rechaza duplicados, genera un hash bcrypt con costo 12 y persiste únicamente el hash. No es un seed y no carga información comercial.
+Usar una terminal privada y evitar reutilizar la contraseña del ejemplo. Antes de construir el cliente, el script exige que `DATABASE_URL` y `DIRECT_URL` correspondan al mismo endpoint y base autorizados, y usa exclusivamente la conexión directa validada. Luego normaliza el correo, valida los datos, rechaza duplicados, genera un hash bcrypt con costo 12 y persiste únicamente el hash. No es un seed y no carga información comercial.
 
 ## Seguridad y autorización
 

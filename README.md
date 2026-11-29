@@ -44,13 +44,20 @@ Crear `.env.local` a partir de `.env.example` y completar las conexiones obtenid
 ```dotenv
 DATABASE_URL="postgresql://usuario:clave@ep-proyecto-pooler.region.aws.neon.tech/neondb?sslmode=require"
 DIRECT_URL="postgresql://usuario:clave@ep-proyecto.region.aws.neon.tech/neondb?sslmode=require"
+DATABASE_EXPECTED_ENDPOINT_ID="ep-proyecto"
+DATABASE_EXPECTED_NAME="neondb"
+DATABASE_PRODUCTION_ENDPOINT_ID="ep-produccion"
 AUTH_SECRET="reemplazar-por-un-secreto-seguro"
 BLOB_EXPECTED_STORE_ID="store_reemplazar"
 BLOB_STORE_ID="store_reemplazar"
 BLOB_READ_WRITE_TOKEN="vercel_blob_rw_reemplazar"
 ```
 
-`DATABASE_URL` es la conexión agrupada que utiliza la aplicación. `DIRECT_URL` evita el pooler durante migraciones. `AUTH_SECRET` firma y cifra las sesiones; puede generarse con `npx auth secret`. `BLOB_EXPECTED_STORE_ID` declara la identidad autorizada para el entorno y debe coincidir con `BLOB_STORE_ID` y con el store embebido en `BLOB_READ_WRITE_TOKEN` cuando esas variables estén presentes. Todas son variables exclusivas del servidor y nunca deben usar el prefijo `NEXT_PUBLIC_`.
+`DATABASE_URL` es la conexión agrupada que utiliza la aplicación y `DIRECT_URL` es la conexión directa de Prisma CLI. Ambas se validan antes de construir un cliente: deben pertenecer al endpoint y base declarados en `DATABASE_EXPECTED_ENDPOINT_ID` y `DATABASE_EXPECTED_NAME`. `DATABASE_PRODUCTION_ENDPOINT_ID` identifica el endpoint productivo para bloquearlo desde Local, Development y Preview. Los tres identificadores son metadatos no secretos, pero deben configurarse por entorno.
+
+`AUTH_SECRET` firma y cifra las sesiones; puede generarse con `npx auth secret`. `BLOB_EXPECTED_STORE_ID` declara la identidad autorizada para el entorno y debe coincidir con `BLOB_STORE_ID` y con el store embebido en `BLOB_READ_WRITE_TOKEN` cuando esas variables estén presentes. Las conexiones, secretos y tokens son variables exclusivas del servidor y nunca deben usar el prefijo `NEXT_PUBLIC_`.
+
+`npm install`, `npm ci`, `prisma generate` y `prisma validate` funcionan en un clon limpio sin variables de base porque no necesitan conectarse. Si se define siquiera una variable de PostgreSQL, la configuración completa pasa a ser obligatoria. Aplicación, Prisma Studio, migraciones y herramientas administrativas siempre requieren una identidad válida y no usan fallbacks.
 
 ## Imágenes de producto
 

@@ -629,11 +629,15 @@ La experiencia móvil es la referencia principal.
 - Rutas admin protegidas.
 - Validaciones del lado servidor donde corresponda.
 - Acceso a PostgreSQL exclusivamente desde el servidor mediante Prisma.
+- Validar antes de cada cliente que las conexiones pooler y directa correspondan al mismo endpoint Neon y a la base autorizada.
+- Bloquear preventivamente el endpoint declarado como productivo desde Local, Development y Preview.
 - No exponer claves privadas.
 - No confiar en roles enviados por el cliente.
 - No almacenar contraseñas en texto plano.
 - Hashear contraseñas con bcrypt antes de persistirlas.
 - Bloquear el acceso de administradores inactivos.
+
+La identidad esperada y el endpoint productivo son configuración del entorno, por lo que esta validación previene errores accidentales pero no reemplaza el aislamiento mediante credenciales independientes y permisos de Neon. Prisma CLI, migraciones, Studio y herramientas administrativas deben aplicar la misma validación que el runtime. Las operaciones offline de generación y validación de esquema pueden ejecutarse sin datasource en un clon limpio.
 
 ---
 

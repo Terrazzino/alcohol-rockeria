@@ -488,6 +488,17 @@ No se ejecutan migraciones ni modificaciones directas sobre Neon. Una limpieza f
 - conservar intactas las referencias heredadas existentes hasta una acción administrativa explícita;
 - mantener la Fase 18 abierta y la validación manual pendiente.
 
+## Aislamiento preventivo de Neon
+
+- validar centralmente `DATABASE_URL` y `DIRECT_URL` antes de construir clientes o ejecutar operaciones conectadas de Prisma;
+- exigir endpoint, región, proveedor, modalidad pooler/directa, base, puerto y TLS coherentes;
+- rechazar parámetros duplicados o capaces de reinterpretar el destino efectivo;
+- bloquear el endpoint productivo desde Local, Development y Preview, y exigirlo en Production;
+- mantener `generate`, `validate`, `npm install` y `npm ci` disponibles sin datasource en clones limpios;
+- proteger runtime, migraciones, Prisma Studio y aprovisionamiento administrativo sin incorporar bypass productivos;
+- conservar el aislamiento real mediante credenciales y permisos separados, dado que las variables preventivas son configurables;
+- mantener la Fase 18 abierta y la Etapa B pendiente de autorización.
+
 `npm audit` ya no informa vulnerabilidades críticas ni alertas en las dependencias runtime corregibles detectadas. Mantiene alertas altas transitivas en ESLint y Prisma CLI para las que actualmente propone downgrades mayores incompatibles; no se aplicó `--force`. Deben reevaluarse antes del deploy cuando exista una actualización compatible de sus mantenedores.
 
 ## Revisiones

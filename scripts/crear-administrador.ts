@@ -2,6 +2,7 @@ import { hash } from "bcryptjs";
 import { config } from "dotenv";
 
 import { validarNuevoAdministrador } from "../src/features/autenticacion/validaciones";
+import { obtenerConfiguracionBaseDatos } from "../src/lib/configuracion-base-datos";
 
 config({ path: ".env.local", quiet: true });
 config({ quiet: true });
@@ -24,17 +25,11 @@ async function crearAdministrador() {
     );
   }
 
-  const urlBaseDeDatos = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
-
-  if (!urlBaseDeDatos) {
-    throw new Error(
-      "Falta DIRECT_URL o DATABASE_URL para conectar con PostgreSQL.",
-    );
-  }
+  const configuracionBaseDatos = obtenerConfiguracionBaseDatos();
 
   const { crearClientePrisma } =
     await import("../src/lib/crear-cliente-prisma");
-  const clientePrisma = crearClientePrisma(urlBaseDeDatos);
+  const clientePrisma = crearClientePrisma(configuracionBaseDatos.directUrl);
 
   try {
     const existente = await clientePrisma.administrador.findUnique({
