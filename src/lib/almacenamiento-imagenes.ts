@@ -6,6 +6,7 @@ import {
   clasificarReferenciaBlob,
   resolverIdentidadBlob,
   type CodigoConfiguracionBlob,
+  type ResultadoIdentidadBlob,
 } from "@/domain/identidad-blob";
 import type { BlobCargaImagen } from "@/domain/imagenes";
 
@@ -37,11 +38,25 @@ export class ErrorConfiguracionAlmacenamientoBlob extends Error {
   }
 }
 
+export type CodigoOperacionBlob = "SUBIR" | "LISTAR" | "LEER" | "ELIMINAR";
+
+export class ErrorOperacionAlmacenamientoBlob extends Error {
+  constructor(public readonly codigo: CodigoOperacionBlob) {
+    super("La operación con el almacenamiento Blob no pudo completarse.");
+    this.name = "ErrorOperacionAlmacenamientoBlob";
+  }
+}
+
+type IdentidadBlobValida = Extract<ResultadoIdentidadBlob, { valida: true }>;
+
 function resolverIdentidadActiva() {
   return resolverIdentidadBlob({
     expectedStoreId: process.env.BLOB_EXPECTED_STORE_ID,
+    productionStoreId: process.env.BLOB_PRODUCTION_STORE_ID,
     storeId: process.env.BLOB_STORE_ID,
     readWriteToken: process.env.BLOB_READ_WRITE_TOKEN,
+    vercel: process.env.VERCEL,
+    vercelEnv: process.env.VERCEL_ENV,
   });
 }
 
@@ -53,8 +68,27 @@ function exigirIdentidadActiva() {
   return identidad;
 }
 
-function exigirReferenciaPropia(rutaImagen: string) {
-  const identidad = exigirIdentidadActiva();
+function opcionesAutenticacion(identidad: IdentidadBlobValida) {
+  return identidad.modo === "token_estatico"
+    ? { token: identidad.token }
+    : { storeId: identidad.storeId };
+}
+
+async function ejecutarOperacionBlob<T>(
+  codigo: CodigoOperacionBlob,
+  operacion: () => Promise<T>,
+) {
+  try {
+    return await operacion();
+  } catch {
+    throw new ErrorOperacionAlmacenamientoBlob(codigo);
+  }
+}
+
+function exigirReferenciaPropia(
+  rutaImagen: string,
+  identidad = exigirIdentidadActiva(),
+) {
   const referencia = clasificarReferenciaBlob(rutaImagen, identidad);
   if (referencia.tipo !== "propia") {
     throw new Error(
@@ -65,21 +99,24 @@ function exigirReferenciaPropia(rutaImagen: string) {
 }
 
 export async function subirImagenProducto(productoId: string, archivo: File) {
-  exigirIdentidadActiva();
+  const identidad = exigirIdentidadActiva();
   const extension =
     EXTENSIONES_POR_MIME[archivo.type as keyof typeof EXTENSIONES_POR_MIME];
   if (!extension) throw new Error("Formato de imagen no soportado.");
 
-  const blob = await put(
-    `productos/${productoId}/${crypto.randomUUID()}.${extension}`,
-    archivo,
-    {
-      access: "public",
-      addRandomSuffix: false,
-      contentType: archivo.type,
-    },
+  const blob = await ejecutarOperacionBlob("SUBIR", () =>
+    put(
+      `productos/${productoId}/${crypto.randomUUID()}.${extension}`,
+      archivo,
+      {
+        access: "public",
+        addRandomSuffix: false,
+        contentType: archivo.type,
+        ...opcionesAutenticacion(identidad),
+      },
+    ),
   );
-  exigirReferenciaPropia(blob.url);
+  exigirReferenciaPropia(blob.url, identidad);
   return blob;
 }
 
@@ -107,16 +144,22 @@ export async function buscarBlobsCargaImagen(
   productoId: string,
   cargaId: string,
 ): Promise<BlobCargaImagen[]> {
-  exigirIdentidadActiva();
-  const resultado = await list({
-    prefix: `productos/${productoId}/${cargaId}-`,
-    limit: 10,
-  });
+  const identidad = exigirIdentidadActiva();
+  const autenticacion = opcionesAutenticacion(identidad);
+  const resultado = await ejecutarOperacionBlob("LISTAR", () =>
+    list({
+      prefix: `productos/${productoId}/${cargaId}-`,
+      limit: 10,
+      ...autenticacion,
+    }),
+  );
   return Promise.all(
     resultado.blobs.map(async (blob) => {
-      const rutaPropia = exigirReferenciaPropia(blob.url);
-      const metadata = await head(rutaPropia);
-      exigirReferenciaPropia(metadata.url);
+      const rutaPropia = exigirReferenciaPropia(blob.url, identidad);
+      const metadata = await ejecutarOperacionBlob("LEER", () =>
+        head(rutaPropia, autenticacion),
+      );
+      exigirReferenciaPropia(metadata.url, identidad);
       return {
         pathname: metadata.pathname,
         url: metadata.url,
@@ -131,14 +174,17 @@ export async function subirImagenProductoIdempotente(
   pathname: string,
   archivo: File,
 ): Promise<BlobCargaImagen> {
-  exigirIdentidadActiva();
-  const blob = await put(pathname, archivo, {
-    access: "public",
-    addRandomSuffix: false,
-    allowOverwrite: false,
-    contentType: archivo.type,
-  });
-  exigirReferenciaPropia(blob.url);
+  const identidad = exigirIdentidadActiva();
+  const blob = await ejecutarOperacionBlob("SUBIR", () =>
+    put(pathname, archivo, {
+      access: "public",
+      addRandomSuffix: false,
+      allowOverwrite: false,
+      contentType: archivo.type,
+      ...opcionesAutenticacion(identidad),
+    }),
+  );
+  exigirReferenciaPropia(blob.url, identidad);
   return {
     pathname: blob.pathname,
     url: blob.url,
@@ -164,7 +210,9 @@ export async function eliminarImagenAlmacenada(
     return { estado: "referencia_externa" };
   }
 
-  await del(referencia.url);
+  await ejecutarOperacionBlob("ELIMINAR", () =>
+    del(referencia.url, opcionesAutenticacion(identidad)),
+  );
   return { estado: "eliminada" };
 }
 

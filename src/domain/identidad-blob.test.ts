@@ -6,62 +6,145 @@ import {
 } from "./identidad-blob";
 
 const STORE = "store_Abc123";
+const STORE_PRODUCCION = "store_Prod789";
 const TOKEN = "vercel_blob_rw_Abc123_secreto";
 
-function identidadValida() {
-  const identidad = resolverIdentidadBlob({
+function configuracionLocal(
+  cambios: Partial<Parameters<typeof resolverIdentidadBlob>[0]> = {},
+) {
+  return {
     expectedStoreId: STORE,
+    productionStoreId: STORE_PRODUCCION,
     storeId: STORE,
     readWriteToken: TOKEN,
-  });
+    ...cambios,
+  };
+}
+
+function identidadValida() {
+  const identidad = resolverIdentidadBlob(configuracionLocal());
   if (!identidad.valida) throw new Error("Configuración inválida en test");
   return identidad;
 }
 
 describe("identidad del almacenamiento Blob", () => {
-  it("acepta OIDC/store y token cuando apuntan al store esperado", () => {
+  it("usa token estático explícito en Local y Development", () => {
+    expect(resolverIdentidadBlob(configuracionLocal())).toMatchObject({
+      valida: true,
+      storeId: STORE,
+      modo: "token_estatico",
+      contexto: "local",
+      token: TOKEN,
+    });
+    expect(
+      resolverIdentidadBlob({
+        ...configuracionLocal(),
+        vercel: "1",
+        vercelEnv: "development",
+      }),
+    ).toMatchObject({
+      valida: true,
+      modo: "token_estatico",
+      contexto: "development",
+    });
+  });
+
+  it.each(["preview", "production"] as const)(
+    "usa exclusivamente OIDC en Vercel %s",
+    (vercelEnv) => {
+      const store = vercelEnv === "production" ? STORE_PRODUCCION : STORE;
+      expect(
+        resolverIdentidadBlob({
+          expectedStoreId: store,
+          productionStoreId: STORE_PRODUCCION,
+          storeId: store,
+          vercel: "1",
+          vercelEnv,
+        }),
+      ).toMatchObject({ valida: true, modo: "oidc", contexto: vercelEnv });
+    },
+  );
+
+  it.each(["local", "development", "preview"] as const)(
+    "bloquea el store productivo en %s",
+    (contexto) => {
+      const entorno =
+        contexto === "local" ? {} : { vercel: "1", vercelEnv: contexto };
+      expect(
+        resolverIdentidadBlob({
+          expectedStoreId: STORE_PRODUCCION,
+          productionStoreId: STORE_PRODUCCION,
+          storeId: STORE_PRODUCCION,
+          readWriteToken:
+            contexto === "preview"
+              ? undefined
+              : "vercel_blob_rw_Prod789_secreto",
+          ...entorno,
+        }),
+      ).toEqual({ valida: false, codigo: "PRODUCCION_BLOQUEADA" });
+    },
+  );
+
+  it("bloquea el store de desarrollo en Production", () => {
     expect(
       resolverIdentidadBlob({
         expectedStoreId: STORE,
+        productionStoreId: STORE_PRODUCCION,
         storeId: STORE,
-        readWriteToken: TOKEN,
+        vercel: "1",
+        vercelEnv: "production",
       }),
-    ).toMatchObject({ valida: true, storeId: STORE });
+    ).toEqual({ valida: false, codigo: "STORE_PRODUCCION_REQUERIDO" });
   });
 
-  it("admite configuración OIDC sin token y token sin BLOB_STORE_ID", () => {
-    expect(
-      resolverIdentidadBlob({ expectedStoreId: STORE, storeId: STORE }),
-    ).toMatchObject({ valida: true });
-    expect(
-      resolverIdentidadBlob({
-        expectedStoreId: STORE,
-        readWriteToken: TOKEN,
-      }),
-    ).toMatchObject({ valida: true });
-  });
-
-  it("rechaza identidades activas contradictorias", () => {
-    expect(
-      resolverIdentidadBlob({
-        expectedStoreId: STORE,
-        storeId: STORE,
-        readWriteToken: "vercel_blob_rw_Otro456_secreto",
-      }),
-    ).toEqual({ valida: false, codigo: "IDENTIDADES_CONTRADICTORIAS" });
-  });
-
-  it("rechaza configuración ausente y diferencias con la identidad esperada", () => {
+  it("rechaza configuraciones ausentes o contradictorias", () => {
     expect(resolverIdentidadBlob({})).toEqual({
       valida: false,
       codigo: "IDENTIDAD_ESPERADA_AUSENTE",
     });
     expect(
+      resolverIdentidadBlob(configuracionLocal({ productionStoreId: "" })),
+    ).toEqual({ valida: false, codigo: "IDENTIDAD_PRODUCCION_AUSENTE" });
+    expect(
+      resolverIdentidadBlob(configuracionLocal({ storeId: "store_Otro456" })),
+    ).toEqual({ valida: false, codigo: "IDENTIDAD_NO_ESPERADA" });
+    expect(
+      resolverIdentidadBlob(configuracionLocal({ storeId: "Abc123" })),
+    ).toEqual({ valida: false, codigo: "IDENTIDAD_NO_ESPERADA" });
+    expect(
+      resolverIdentidadBlob({
+        ...configuracionLocal(),
+        readWriteToken: "vercel_blob_rw_Otro456_secreto",
+      }),
+    ).toEqual({ valida: false, codigo: "IDENTIDADES_CONTRADICTORIAS" });
+  });
+
+  it("delega OIDC al SDK y exige el token sólo en contextos locales", () => {
+    expect(
+      resolverIdentidadBlob(configuracionLocal({ readWriteToken: undefined })),
+    ).toEqual({ valida: false, codigo: "TOKEN_ESTATICO_AUSENTE" });
+    expect(
       resolverIdentidadBlob({
         expectedStoreId: STORE,
-        storeId: "store_Otro456",
+        productionStoreId: STORE_PRODUCCION,
+        storeId: STORE,
+        vercel: "1",
+        vercelEnv: "preview",
       }),
-    ).toEqual({ valida: false, codigo: "IDENTIDAD_NO_ESPERADA" });
+    ).toMatchObject({ valida: true, modo: "oidc", contexto: "preview" });
+    expect(
+      resolverIdentidadBlob({
+        ...configuracionLocal(),
+        vercel: "1",
+        vercelEnv: "preview",
+      }),
+    ).toEqual({ valida: false, codigo: "TOKEN_ESTATICO_NO_PERMITIDO" });
+  });
+
+  it("rechaza contextos ambiguos", () => {
+    expect(
+      resolverIdentidadBlob(configuracionLocal({ vercelEnv: "preview" })),
+    ).toEqual({ valida: false, codigo: "CONTEXTO_INVALIDO" });
   });
 });
 

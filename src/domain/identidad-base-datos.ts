@@ -1,3 +1,8 @@
+import {
+  resolverContextoEjecucion,
+  type ContextoEjecucion,
+} from "./contexto-ejecucion";
+
 const PATRON_ENDPOINT = /^ep-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const PATRON_SEGMENTO_HOST = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const PATRON_NOMBRE_BASE = /^[A-Za-z0-9_-]+$/;
@@ -83,7 +88,7 @@ export interface ConfiguracionBaseDatosValidada {
   nombreBase: string;
   region: string;
   proveedor: string;
-  contexto: "local" | "development" | "preview" | "production";
+  contexto: ContextoEjecucion;
 }
 
 interface ConexionAnalizada {
@@ -230,28 +235,6 @@ function analizarConexion(
   };
 }
 
-function resolverContexto(entorno: EntornoIdentidadBaseDatos) {
-  const estaEnVercel = entorno.VERCEL === "1";
-  const vercelEnv = entorno.VERCEL_ENV?.trim();
-
-  if (!estaEnVercel) {
-    if (vercelEnv) {
-      throw new ErrorConfiguracionBaseDatos("CONTEXTO_INVALIDO");
-    }
-    return "local" as const;
-  }
-
-  if (
-    vercelEnv !== "development" &&
-    vercelEnv !== "preview" &&
-    vercelEnv !== "production"
-  ) {
-    throw new ErrorConfiguracionBaseDatos("CONTEXTO_INVALIDO");
-  }
-
-  return vercelEnv;
-}
-
 export function hayConfiguracionBaseDatos(entorno: EntornoIdentidadBaseDatos) {
   return VARIABLES_IDENTIDAD.some((variable) =>
     Boolean(entorno[variable]?.trim()),
@@ -294,7 +277,14 @@ export function resolverConfiguracionBaseDatos(
     throw new ErrorConfiguracionBaseDatos("BASE_NO_AUTORIZADA");
   }
 
-  const contexto = resolverContexto(entorno);
+  const resultadoContexto = resolverContextoEjecucion({
+    vercel: entorno.VERCEL,
+    vercelEnv: entorno.VERCEL_ENV,
+  });
+  if (!resultadoContexto.valido) {
+    throw new ErrorConfiguracionBaseDatos("CONTEXTO_INVALIDO");
+  }
+  const { contexto } = resultadoContexto;
   if (contexto === "production") {
     if (endpointEsperado !== endpointProduccion) {
       throw new ErrorConfiguracionBaseDatos("ENDPOINT_NO_ESPERADO");

@@ -120,7 +120,11 @@ Esta lista complementa las verificaciones automáticas de la Fase 18. **Ningún 
 - [ ] Confirmar que Vercel Production exige el endpoint productivo y que las variables de sistema `VERCEL` y `VERCEL_ENV` están expuestas.
 - [ ] Ejecutar el flujo completo contra PostgreSQL/Neon de prueba y comprobar migraciones pendientes antes del deploy.
 - [ ] Ejecutar carga y borrado reales contra Vercel Blob de prueba, incluida una caída simulada del proveedor.
-- [ ] Confirmar que `BLOB_EXPECTED_STORE_ID`, `BLOB_STORE_ID` y el store del token corresponden al mismo almacenamiento del entorno antes de modificar imágenes.
+- [ ] Confirmar que `BLOB_EXPECTED_STORE_ID` y `BLOB_STORE_ID` coinciden exactamente y que `BLOB_PRODUCTION_STORE_ID` identifica producción en todos los entornos.
+- [ ] En Local/Development, confirmar que el Store ID del token estático corresponde al store de desarrollo aunque exista un OIDC temporal sin uso.
+- [ ] En Preview/Production, confirmar OIDC sin `BLOB_READ_WRITE_TOKEN`; comprobar mediante el SDK que una credencial OIDC ausente o inválida falla sin activar ningún fallback.
+- [ ] Verificar `vercel dev` con el token estático local y aprobar OIDC real únicamente después de un deployment Preview.
+- [ ] Confirmar que Local, Development y Preview bloquean el store productivo y que Production rechaza el store de desarrollo.
 - [ ] Con una copia controlada de datos, quitar una referencia heredada de otro store y comprobar que desaparece de PostgreSQL sin ejecutar un borrado remoto sobre el almacenamiento de origen.
 - [ ] Eliminar un producto de prueba con referencias propias y heredadas; comprobar que sólo se borran físicamente los archivos del store activo y que el mensaje informa la desvinculación externa.
 - [ ] Probar una identidad Blob ausente o contradictoria y comprobar que las cargas, recuperaciones y borrados físicos quedan bloqueados sin exponer secretos.

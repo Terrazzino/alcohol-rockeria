@@ -1,3 +1,8 @@
+import {
+  resolverContextoEjecucion,
+  type ContextoEjecucion,
+} from "./contexto-ejecucion";
+
 const PREFIJO_STORE = "store_";
 const SUFIJO_HOST_BLOB = ".public.blob.vercel-storage.com";
 const PATRON_ID_STORE = /^[A-Za-z0-9-]+$/;
@@ -6,19 +11,27 @@ const PATRON_HOST_BLOB = /^[a-z0-9-]+\.public\.blob\.vercel-storage\.com$/;
 export type CodigoConfiguracionBlob =
   | "IDENTIDAD_ESPERADA_AUSENTE"
   | "IDENTIDAD_ESPERADA_INVALIDA"
+  | "IDENTIDAD_PRODUCCION_AUSENTE"
+  | "IDENTIDAD_PRODUCCION_INVALIDA"
   | "IDENTIDAD_ACTIVA_AUSENTE"
   | "STORE_ID_INVALIDO"
+  | "TOKEN_ESTATICO_AUSENTE"
+  | "TOKEN_ESTATICO_NO_PERMITIDO"
   | "TOKEN_INVALIDO"
   | "IDENTIDADES_CONTRADICTORIAS"
-  | "IDENTIDAD_NO_ESPERADA";
+  | "IDENTIDAD_NO_ESPERADA"
+  | "CONTEXTO_INVALIDO"
+  | "PRODUCCION_BLOQUEADA"
+  | "STORE_PRODUCCION_REQUERIDO";
 
 export type ResultadoIdentidadBlob =
-  | {
+  | ({
       valida: true;
       storeId: string;
       storeIdNormalizado: string;
       hostname: string;
-    }
+      contexto: ContextoEjecucion;
+    } & ({ modo: "token_estatico"; token: string } | { modo: "oidc" }))
   | {
       valida: false;
       codigo: CodigoConfiguracionBlob;
@@ -31,26 +44,42 @@ export type ClasificacionReferenciaBlob =
 
 export interface ConfiguracionIdentidadBlob {
   expectedStoreId?: string;
+  productionStoreId?: string;
   storeId?: string;
   readWriteToken?: string;
+  vercel?: string;
+  vercelEnv?: string;
 }
 
-function normalizarStoreId(valor: string | undefined) {
+interface StoreAnalizado {
+  valor: string;
+  storeId: string;
+  normalizado: string;
+}
+
+function analizarStoreId(valor: string | undefined): StoreAnalizado | null {
   const limpio = valor?.trim();
   if (!limpio) return null;
   const normalizado = limpio.startsWith(PREFIJO_STORE)
     ? limpio.slice(PREFIJO_STORE.length)
     : limpio;
-  return PATRON_ID_STORE.test(normalizado) ? normalizado : null;
+  if (!PATRON_ID_STORE.test(normalizado)) return null;
+  return {
+    valor: limpio,
+    storeId: `${PREFIJO_STORE}${normalizado}`,
+    normalizado,
+  };
 }
 
 function extraerStoreIdDelToken(token: string | undefined) {
   const limpio = token?.trim();
-  if (!limpio) return { presente: false as const, storeId: null };
+  if (!limpio) return { presente: false as const, token: null, storeId: null };
   const coincidencia = /^vercel_blob_rw_([^_]+)_.+$/.exec(limpio);
+  const store = coincidencia ? analizarStoreId(coincidencia[1]) : null;
   return {
     presente: true as const,
-    storeId: coincidencia ? normalizarStoreId(coincidencia[1]) : null,
+    token: limpio,
+    storeId: store?.storeId ?? null,
   };
 }
 
@@ -62,42 +91,83 @@ export function resolverIdentidadBlob(
     return { valida: false, codigo: "IDENTIDAD_ESPERADA_AUSENTE" };
   }
 
-  const esperado = normalizarStoreId(configuracion.expectedStoreId);
+  const esperado = analizarStoreId(configuracion.expectedStoreId);
   if (!esperado) {
     return { valida: false, codigo: "IDENTIDAD_ESPERADA_INVALIDA" };
   }
 
+  const produccionPresente = Boolean(configuracion.productionStoreId?.trim());
+  if (!produccionPresente) {
+    return { valida: false, codigo: "IDENTIDAD_PRODUCCION_AUSENTE" };
+  }
+  const produccion = analizarStoreId(configuracion.productionStoreId);
+  if (!produccion) {
+    return { valida: false, codigo: "IDENTIDAD_PRODUCCION_INVALIDA" };
+  }
+
   const storeConfiguradoPresente = Boolean(configuracion.storeId?.trim());
-  const storeConfigurado = normalizarStoreId(configuracion.storeId);
-  if (storeConfiguradoPresente && !storeConfigurado) {
+  if (!storeConfiguradoPresente) {
+    return { valida: false, codigo: "IDENTIDAD_ACTIVA_AUSENTE" };
+  }
+  const storeConfigurado = analizarStoreId(configuracion.storeId);
+  if (!storeConfigurado) {
     return { valida: false, codigo: "STORE_ID_INVALIDO" };
+  }
+  if (storeConfigurado.valor !== esperado.valor) {
+    return { valida: false, codigo: "IDENTIDAD_NO_ESPERADA" };
+  }
+
+  const resultadoContexto = resolverContextoEjecucion({
+    vercel: configuracion.vercel,
+    vercelEnv: configuracion.vercelEnv,
+  });
+  if (!resultadoContexto.valido) {
+    return { valida: false, codigo: "CONTEXTO_INVALIDO" };
+  }
+  const { contexto } = resultadoContexto;
+  const esProduccion = esperado.valor === produccion.valor;
+
+  if (contexto === "production") {
+    if (!esProduccion) {
+      return { valida: false, codigo: "STORE_PRODUCCION_REQUERIDO" };
+    }
+  } else if (esProduccion) {
+    return { valida: false, codigo: "PRODUCCION_BLOQUEADA" };
   }
 
   const token = extraerStoreIdDelToken(configuracion.readWriteToken);
-  if (token.presente && !token.storeId) {
-    return { valida: false, codigo: "TOKEN_INVALIDO" };
+  if (contexto === "local" || contexto === "development") {
+    if (!token.presente) {
+      return { valida: false, codigo: "TOKEN_ESTATICO_AUSENTE" };
+    }
+    if (!token.storeId || !token.token) {
+      return { valida: false, codigo: "TOKEN_INVALIDO" };
+    }
+    if (token.storeId !== esperado.storeId) {
+      return { valida: false, codigo: "IDENTIDADES_CONTRADICTORIAS" };
+    }
+    return {
+      valida: true,
+      storeId: esperado.storeId,
+      storeIdNormalizado: esperado.normalizado,
+      hostname: `${esperado.normalizado}${SUFIJO_HOST_BLOB}`.toLowerCase(),
+      contexto,
+      modo: "token_estatico",
+      token: token.token,
+    };
   }
 
-  if (!storeConfigurado && !token.storeId) {
-    return { valida: false, codigo: "IDENTIDAD_ACTIVA_AUSENTE" };
-  }
-
-  if (storeConfigurado && token.storeId && storeConfigurado !== token.storeId) {
-    return { valida: false, codigo: "IDENTIDADES_CONTRADICTORIAS" };
-  }
-
-  const identidadesActivas = [storeConfigurado, token.storeId].filter(
-    (valor): valor is string => Boolean(valor),
-  );
-  if (identidadesActivas.some((valor) => valor !== esperado)) {
-    return { valida: false, codigo: "IDENTIDAD_NO_ESPERADA" };
+  if (token.presente) {
+    return { valida: false, codigo: "TOKEN_ESTATICO_NO_PERMITIDO" };
   }
 
   return {
     valida: true,
-    storeId: `${PREFIJO_STORE}${esperado}`,
-    storeIdNormalizado: esperado,
-    hostname: `${esperado}${SUFIJO_HOST_BLOB}`.toLowerCase(),
+    storeId: esperado.storeId,
+    storeIdNormalizado: esperado.normalizado,
+    hostname: `${esperado.normalizado}${SUFIJO_HOST_BLOB}`.toLowerCase(),
+    contexto,
+    modo: "oidc",
   };
 }
 

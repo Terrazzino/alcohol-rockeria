@@ -571,7 +571,7 @@ El listado mantiene Editar, Imágenes y Talles como accesos directos y agrupa la
 
 La creación y edición integran una selección múltiple de fotografías con previews locales, texto alternativo obligatorio y elección de principal. El producto y sus talles se confirman primero en PostgreSQL; después cada archivo se sube en una Server Action independiente para respetar el límite por petición. Los resultados parciales no duplican el producto: cada intento de creación y cada fotografía usan identificadores estables, y una huella del archivo impide sobrescribir otra fotografía al reintentar. La pantalla específica de imágenes permanece disponible para mantenimiento avanzado de textos y orden.
 
-Cada entorno declara explícitamente el identificador del Blob store autorizado. Las credenciales OIDC y de lectura/escritura, si coexisten, deben resolver esa misma identidad. Una eliminación o compensación física sólo puede actuar sobre una URL HTTPS con hostname exacto del store activo; las URLs inválidas o manipuladas se rechazan. Las referencias heredadas de otro store pueden desvincularse de PostgreSQL, pero nunca provocan el borrado del archivo externo.
+Cada entorno declara explícitamente el Blob store autorizado y el store productivo. Local y Development usan un token estático explícito; Preview y Production usan exclusivamente OIDC administrado por Vercel y bloquean la presencia del token estático. Una eliminación o compensación física sólo puede actuar sobre una URL HTTPS con hostname exacto del store activo; las URLs inválidas o manipuladas se rechazan. Las referencias heredadas de otro store pueden desvincularse de PostgreSQL, pero nunca provocan el borrado del archivo externo.
 
 ### Categorías
 

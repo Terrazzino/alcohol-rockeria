@@ -481,11 +481,14 @@ No se ejecutan migraciones ni modificaciones directas sobre Neon. Una limpieza f
 ## Aislamiento preventivo de Vercel Blob
 
 - separar los Blob stores de desarrollo y producción y declarar una identidad esperada por entorno;
-- contemplar la prioridad de OIDC y el fallback al token del SDK, bloqueando configuraciones ausentes, contradictorias o dirigidas a otro store;
+- usar token estático explícito sólo en Local/Development y OIDC exclusivamente en Preview/Production, sin fallback silencioso;
+- declarar `BLOB_PRODUCTION_STORE_ID` y bloquear el store productivo fuera de Production;
+- exigir el store productivo en Production y coincidencia exacta entre identidad esperada y activa;
 - validar protocolo, hostname exacto y pathname antes de cualquier eliminación física;
 - permitir que una acción administrativa quite referencias heredadas de PostgreSQL sin borrar archivos del almacenamiento de origen;
 - aplicar la misma barrera a eliminaciones individuales, productos con imágenes mixtas, compensaciones y recuperación idempotente;
 - conservar intactas las referencias heredadas existentes hasta una acción administrativa explícita;
+- compartir con Neon una detección mínima de contexto sin alterar Prisma CLI ni su modo offline;
 - mantener la Fase 18 abierta y la validación manual pendiente.
 
 ## Aislamiento preventivo de Neon

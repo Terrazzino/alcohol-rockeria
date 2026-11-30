@@ -50,12 +50,13 @@ DATABASE_PRODUCTION_ENDPOINT_ID="ep-produccion"
 AUTH_SECRET="reemplazar-por-un-secreto-seguro"
 BLOB_EXPECTED_STORE_ID="store_reemplazar"
 BLOB_STORE_ID="store_reemplazar"
+BLOB_PRODUCTION_STORE_ID="store_produccion"
 BLOB_READ_WRITE_TOKEN="vercel_blob_rw_reemplazar"
 ```
 
 `DATABASE_URL` es la conexión agrupada que utiliza la aplicación y `DIRECT_URL` es la conexión directa de Prisma CLI. Ambas se validan antes de construir un cliente: deben pertenecer al endpoint y base declarados en `DATABASE_EXPECTED_ENDPOINT_ID` y `DATABASE_EXPECTED_NAME`. `DATABASE_PRODUCTION_ENDPOINT_ID` identifica el endpoint productivo para bloquearlo desde Local, Development y Preview. Los tres identificadores son metadatos no secretos, pero deben configurarse por entorno.
 
-`AUTH_SECRET` firma y cifra las sesiones; puede generarse con `npx auth secret`. `BLOB_EXPECTED_STORE_ID` declara la identidad autorizada para el entorno y debe coincidir con `BLOB_STORE_ID` y con el store embebido en `BLOB_READ_WRITE_TOKEN` cuando esas variables estén presentes. Las conexiones, secretos y tokens son variables exclusivas del servidor y nunca deben usar el prefijo `NEXT_PUBLIC_`.
+`AUTH_SECRET` firma y cifra las sesiones; puede generarse con `npx auth secret`. `BLOB_EXPECTED_STORE_ID` debe coincidir exactamente con `BLOB_STORE_ID`; `BLOB_PRODUCTION_STORE_ID` identifica el store productivo para bloquearlo fuera de Production. En Local y Development, el store embebido en `BLOB_READ_WRITE_TOKEN` también debe coincidir. Las conexiones, secretos y tokens son variables exclusivas del servidor y nunca deben usar el prefijo `NEXT_PUBLIC_`.
 
 `npm install`, `npm ci`, `prisma generate` y `prisma validate` funcionan en un clon limpio sin variables de base porque no necesitan conectarse. Si se define siquiera una variable de PostgreSQL, la configuración completa pasa a ser obligatoria. Aplicación, Prisma Studio, migraciones y herramientas administrativas siempre requieren una identidad válida y no usan fallbacks.
 
@@ -65,7 +66,7 @@ Cada imagen se asocia a un producto y se persiste como archivo público en Verce
 
 El formulario de producto permite seleccionar varias fotografías y previsualizarlas antes de guardar. Producto, relaciones y talles se confirman primero de forma atómica; luego las imágenes se procesan secuencialmente, una por Server Action. Los intentos usan identificadores estables y huellas SHA-256 para que un reintento recupere la misma carga sin sobrescribir otra fotografía. Si existe un resultado parcial, el producto permanece guardado y la interfaz permite reintentar sólo los archivos fallidos.
 
-Para desarrollo local, crear un Blob store separado, conectar sus variables y copiar a `.env.local` su `BLOB_READ_WRITE_TOKEN`, su `BLOB_STORE_ID` y el mismo identificador en `BLOB_EXPECTED_STORE_ID`. En Vercel, `@vercel/blob` prioriza OIDC cuando está disponible y usa `BLOB_STORE_ID`; fuera de ese caso utiliza el token de lectura/escritura. La aplicación contempla ambas vías y bloquea operaciones cuando los identificadores configurados son contradictorios o no coinciden con la identidad esperada.
+Para Local y Development se exige un `BLOB_READ_WRITE_TOKEN` del store de desarrollo y se pasa explícitamente al SDK. Preview y Production usan OIDC administrado por Vercel, rechazan la presencia del token estático y pasan explícitamente el Store ID autorizado para impedir fallbacks silenciosos. El SDK resuelve OIDC desde el contexto del request o las variables disponibles; la aplicación no exige ni manipula el token. Las variables y el procedimiento operativo completo están en [`docs/almacenamiento-blob.md`](docs/almacenamiento-blob.md).
 
 Antes de subir, recuperar o borrar archivos se valida la identidad activa. El borrado físico sólo admite URLs HTTPS cuyo hostname exacto corresponda al store autorizado. Una referencia heredada de otro Blob store puede quitarse de PostgreSQL desde una acción administrativa, pero su archivo remoto no se envía a `del()`; las compensaciones por fallos de persistencia también quedan limitadas al store activo. Esta regla permite usar una rama de datos copiada de producción sin que desarrollo borre imágenes del almacenamiento original.
 
