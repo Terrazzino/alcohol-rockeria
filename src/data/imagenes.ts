@@ -85,6 +85,15 @@ export function obtenerImagenPorRuta(productoId: string, rutaImagen: string) {
   });
 }
 
+export async function obtenerRutasImagenReferenciadas(rutasImagen: string[]) {
+  if (rutasImagen.length === 0) return new Set<string>();
+  const referencias = await clientePrisma.imagenProducto.findMany({
+    where: { rutaImagen: { in: rutasImagen } },
+    select: { rutaImagen: true },
+  });
+  return new Set(referencias.map(({ rutaImagen }) => rutaImagen));
+}
+
 export function crearImagen(
   productoId: string,
   rutaImagen: string,

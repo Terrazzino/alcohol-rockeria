@@ -18,6 +18,7 @@ export interface DependenciasCargaImagenIdempotente {
     datos: DatosImagen,
   ) => Promise<ImagenProductoListado>;
   eliminarBlob: (ruta: string) => Promise<void>;
+  esReferenciaPropia: (ruta: string) => boolean;
 }
 
 export type ResultadoCargaImagenIdempotente =
@@ -31,6 +32,14 @@ export type ResultadoCargaImagenIdempotente =
       codigo: "IDENTIFICADOR_REUTILIZADO" | "PERSISTENCIA";
       limpiezaFallida: boolean;
     };
+
+function coincidePathnameExacto(ruta: string, pathnameEsperado: string) {
+  try {
+    return new URL(ruta).pathname === `/${pathnameEsperado}`;
+  } catch {
+    return false;
+  }
+}
 
 export async function ejecutarCargaImagenIdempotente({
   pathnameEsperado,
@@ -47,7 +56,8 @@ export async function ejecutarCargaImagenIdempotente({
 }): Promise<ResultadoCargaImagenIdempotente> {
   const registroExistente = await dependencias.buscarRegistroPorCarga();
   if (registroExistente) {
-    return registroExistente.rutaImagen.includes(`/${pathnameEsperado}`)
+    return dependencias.esReferenciaPropia(registroExistente.rutaImagen) &&
+      coincidePathnameExacto(registroExistente.rutaImagen, pathnameEsperado)
       ? { exito: true, imagen: registroExistente, recuperada: true }
       : {
           exito: false,
@@ -90,7 +100,7 @@ export async function ejecutarCargaImagenIdempotente({
     return { exito: true, imagen, recuperada: !blobCreado };
   } catch {
     const recuperada = await dependencias.buscarRegistroPorRuta(blob.url);
-    if (recuperada) {
+    if (recuperada && dependencias.esReferenciaPropia(recuperada.rutaImagen)) {
       return { exito: true, imagen: recuperada, recuperada: true };
     }
 

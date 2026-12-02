@@ -5,6 +5,10 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 
 import { DialogoConfirmacion } from "@/components/admin/dialogo-confirmacion";
+import {
+  CAMPO_CONFIRMACION_ELIMINACION,
+  crearConfirmacionEliminacion,
+} from "@/domain/confirmacion-destructiva";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
 import {
@@ -176,15 +180,21 @@ function ImagenIntegrada({
       <DialogoConfirmacion
         abierto={dialogoAbierto}
         titulo="¿Eliminar esta imagen?"
-        descripcion={`Se quitará la imagen “${imagen.textoAlternativo}”. Si es la principal, la siguiente ocupará su lugar.`}
+        descripcion={`Se quitará la referencia de “${imagen.textoAlternativo}”. El archivo sólo se borrará si pertenece al almacenamiento autorizado; una referencia heredada de Producción conservará el archivo original. Si es la principal, la siguiente ocupará su lugar.`}
         procesando={pendiente}
         alCancelar={() => setDialogoAbierto(false)}
         alConfirmar={() =>
           iniciarTransicion(async () => {
+            const formulario = new FormData();
+            formulario.set(
+              CAMPO_CONFIRMACION_ELIMINACION,
+              crearConfirmacionEliminacion("imagen", imagen.id),
+            );
             const resultado = await accionEliminarImagen(
               productoId,
               imagen.id,
               {},
+              formulario,
             );
             if (resultado.exito) {
               setDialogoAbierto(false);

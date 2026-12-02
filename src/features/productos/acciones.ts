@@ -12,6 +12,8 @@ import {
   eliminarProducto,
   ErrorGuardadoProducto,
 } from "@/data/productos";
+import { obtenerRutasImagenReferenciadas } from "@/data/imagenes";
+import { tieneConfirmacionEliminacion } from "@/domain/confirmacion-destructiva";
 import {
   ESTADOS_PUBLICACION_PRODUCTO,
   mapearErroresProducto,
@@ -20,7 +22,10 @@ import {
   type ErroresProducto,
 } from "@/domain/productos";
 import { exigirAdministradorActivo } from "@/features/autenticacion/sesion";
-import { eliminarImagenesAlmacenadas } from "@/lib/almacenamiento-imagenes";
+import {
+  eliminarImagenesAlmacenadas,
+  type ResumenEliminacionImagenesAlmacenadas,
+} from "@/lib/almacenamiento-imagenes";
 
 export interface EstadoFormularioProducto {
   exito?: boolean;
@@ -242,6 +247,7 @@ export async function accionCambiarDestacadoProducto(
 export async function accionEliminarProducto(
   id: string,
   estadoAnterior: EstadoAccionProducto,
+  formulario: FormData,
 ): Promise<EstadoAccionProducto> {
   void estadoAnterior;
   await exigirAdministradorActivo();
@@ -249,12 +255,42 @@ export async function accionEliminarProducto(
   if (!esquemaId.safeParse(id).success) {
     return { mensaje: "El identificador del producto no es válido." };
   }
+  if (!tieneConfirmacionEliminacion(formulario, "producto", id)) {
+    return { mensaje: "Confirmá explícitamente la eliminación del producto." };
+  }
 
   try {
     const rutasImagenes = await eliminarProducto(id);
     if (!rutasImagenes) return { mensaje: "El producto ya no existe." };
 
-    const limpieza = await eliminarImagenesAlmacenadas(rutasImagenes);
+    let limpieza: ResumenEliminacionImagenesAlmacenadas;
+    try {
+      const referenciasVigentes =
+        await obtenerRutasImagenReferenciadas(rutasImagenes);
+      limpieza = await eliminarImagenesAlmacenadas(
+        rutasImagenes.map((rutaImagen) => ({
+          rutaImagen,
+          productoId: id,
+          referenciadaPorOtroRegistro: referenciasVigentes.has(rutaImagen),
+        })),
+      );
+    } catch (errorLimpieza) {
+      console.error(
+        "No se pudo verificar o limpiar el almacenamiento del producto",
+        errorLimpieza,
+      );
+      limpieza = {
+        eliminadas: 0,
+        referenciasProductivas: 0,
+        referenciasExternas: 0,
+        referenciasCompartidas: 0,
+        pathnamesNoAutorizados: 0,
+        referenciasOtroProducto: 0,
+        urlsInvalidas: 0,
+        configuracionesInvalidas: 0,
+        fallidas: rutasImagenes.length,
+      };
+    }
     if (limpieza.fallidas > 0) {
       console.error(
         "No se pudieron eliminar todos los archivos Blob del producto",
@@ -264,9 +300,29 @@ export async function accionEliminarProducto(
     revalidatePath("/admin/productos");
     revalidatePath("/admin/imagenes");
     const advertencias: string[] = [];
+    if (limpieza.referenciasProductivas > 0) {
+      advertencias.push(
+        "Las referencias heredadas de Producción se quitaron sin eliminar sus archivos.",
+      );
+    }
     if (limpieza.referenciasExternas > 0) {
       advertencias.push(
         "Las referencias de otro almacenamiento se quitaron sin eliminar sus archivos.",
+      );
+    }
+    if (limpieza.referenciasCompartidas > 0) {
+      advertencias.push(
+        "Algunos archivos continúan referenciados por otros registros y no se eliminaron.",
+      );
+    }
+    if (limpieza.pathnamesNoAutorizados > 0) {
+      advertencias.push(
+        "Algunos pathnames no están autorizados y no se intentó eliminarlos.",
+      );
+    }
+    if (limpieza.referenciasOtroProducto > 0) {
+      advertencias.push(
+        "Algunos pathnames pertenecen a otro producto y no se intentó eliminarlos.",
       );
     }
     if (limpieza.urlsInvalidas > 0) {

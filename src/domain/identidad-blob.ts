@@ -30,6 +30,8 @@ export type ResultadoIdentidadBlob =
       storeId: string;
       storeIdNormalizado: string;
       hostname: string;
+      productionStoreId: string;
+      productionHostname: string;
       contexto: ContextoEjecucion;
     } & ({ modo: "token_estatico"; token: string } | { modo: "oidc" }))
   | {
@@ -39,6 +41,7 @@ export type ResultadoIdentidadBlob =
 
 export type ClasificacionReferenciaBlob =
   | { tipo: "propia"; url: string }
+  | { tipo: "productiva"; url: string; hostname: string }
   | { tipo: "externa"; url: string; hostname: string }
   | { tipo: "invalida"; motivo: string };
 
@@ -151,6 +154,9 @@ export function resolverIdentidadBlob(
       storeId: esperado.storeId,
       storeIdNormalizado: esperado.normalizado,
       hostname: `${esperado.normalizado}${SUFIJO_HOST_BLOB}`.toLowerCase(),
+      productionStoreId: produccion.storeId,
+      productionHostname:
+        `${produccion.normalizado}${SUFIJO_HOST_BLOB}`.toLowerCase(),
       contexto,
       modo: "token_estatico",
       token: token.token,
@@ -166,6 +172,9 @@ export function resolverIdentidadBlob(
     storeId: esperado.storeId,
     storeIdNormalizado: esperado.normalizado,
     hostname: `${esperado.normalizado}${SUFIJO_HOST_BLOB}`.toLowerCase(),
+    productionStoreId: produccion.storeId,
+    productionHostname:
+      `${produccion.normalizado}${SUFIJO_HOST_BLOB}`.toLowerCase(),
     contexto,
     modo: "oidc",
   };
@@ -206,7 +215,11 @@ export function clasificarReferenciaBlob(
     return { tipo: "invalida", motivo: "PATHNAME_INVALIDO" };
   }
 
-  return hostname === identidad.hostname
-    ? { tipo: "propia", url: url.toString() }
-    : { tipo: "externa", url: url.toString(), hostname };
+  if (hostname === identidad.hostname) {
+    return { tipo: "propia", url: url.toString() };
+  }
+  if (hostname === identidad.productionHostname) {
+    return { tipo: "productiva", url: url.toString(), hostname };
+  }
+  return { tipo: "externa", url: url.toString(), hostname };
 }

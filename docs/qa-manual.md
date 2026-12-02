@@ -118,6 +118,11 @@ Esta lista complementa las verificaciones automáticas de la Fase 18. **Ningún 
 - [ ] Probar configuraciones PostgreSQL ausentes, parciales, contradictorias y con parámetros duplicados; comprobar que aplicación, Prisma CLI y `admin:crear` fallen antes de construir un cliente y sin revelar secretos.
 - [ ] Confirmar que Local, Development y Preview rechazan el endpoint declarado en `DATABASE_PRODUCTION_ENDPOINT_ID`, incluso si las demás variables coinciden entre sí.
 - [ ] Confirmar que Vercel Production exige el endpoint productivo y que las variables de sistema `VERCEL` y `VERCEL_ENV` están expuestas.
+- [x] Ejecutar el dry-run de materialización y confirmar que no realiza `put`, `del` ni actualizaciones PostgreSQL. Aprobado el 1 de diciembre de 2026.
+- [x] Confirmar que el plan identifica por separado URLs Development, Production, externas e inválidas. Aprobado el 1 de diciembre de 2026.
+- [x] Tras una autorización independiente, materializar las referencias heredadas y verificar cero URLs productivas en Neon Development. Aprobado el 1 de diciembre de 2026.
+- [x] Revisar el informe de posibles huérfanos sin eliminar objetos automáticamente. Aprobado el 2 de diciembre de 2026.
+- [x] Ejecutar `npm run images:audit-orphans` sólo tras autorización; confirmar que audita `productos/` y `migraciones/imagenes-heredadas/v1/`, pagina todos los resultados, aplica siete días de antigüedad y realiza cero eliminaciones. Aprobado el 2 de diciembre de 2026 con tres objetos referenciados y cero posibles huérfanos.
 - [ ] Ejecutar el flujo completo contra PostgreSQL/Neon de prueba y comprobar migraciones pendientes antes del deploy.
 - [ ] Ejecutar carga y borrado reales contra Vercel Blob de prueba, incluida una caída simulada del proveedor.
 - [ ] Confirmar que `BLOB_EXPECTED_STORE_ID` y `BLOB_STORE_ID` coinciden exactamente y que `BLOB_PRODUCTION_STORE_ID` identifica producción en todos los entornos.
@@ -127,6 +132,12 @@ Esta lista complementa las verificaciones automáticas de la Fase 18. **Ningún 
 - [ ] Confirmar que Local, Development y Preview bloquean el store productivo y que Production rechaza el store de desarrollo.
 - [ ] Con una copia controlada de datos, quitar una referencia heredada de otro store y comprobar que desaparece de PostgreSQL sin ejecutar un borrado remoto sobre el almacenamiento de origen.
 - [ ] Eliminar un producto de prueba con referencias propias y heredadas; comprobar que sólo se borran físicamente los archivos del store activo y que el mensaje informa la desvinculación externa.
+- [x] En localhost, eliminar individualmente la imagen de `PRUEBA AISLAMIENTO DEV`; comprobar confirmación server-side, ausencia de la fila y del blob, conservación del producto y sus talles, y permanencia de las imágenes materializadas. Aprobado el 2 de diciembre de 2026.
+- [x] Eliminar luego `PRUEBA AISLAMIENTO DEV` sin imágenes; comprobar la cascada real de sus talles en Neon Development. Aprobado el 2 de diciembre de 2026; las FK efectivas de imágenes y variantes conservaron `ON DELETE CASCADE`.
+- [ ] Desplegar previamente el código actual en Preview y eliminar allí `PRUEBA AISLAMIENTO PREVIEW`; comprobar OIDC, cascada de imagen y talles y eliminación del blob ordinario Development.
+- [ ] Tras las pruebas Local y Preview, confirmar cero productos, imágenes, talles y blobs asociados a los productos de aislamiento; conservar Remera Jimmy Hendrix, Remera Distorpower y sus dos imágenes materializadas. La parte Local está aprobada; `PRUEBA AISLAMIENTO PREVIEW` permanece reservada.
+- [ ] Si PostgreSQL confirma y Blob falla, detenerse, conservar el pathname registrado, informar el posible huérfano y no ejecutar correcciones destructivas sin autorización.
+- [ ] Invocar una Server Action destructiva sin su valor de confirmación y comprobar que no llega a PostgreSQL; recordar que esta barrera complementa y no sustituye autenticación/autorización.
 - [ ] Probar una identidad Blob ausente o contradictoria y comprobar que las cargas, recuperaciones y borrados físicos quedan bloqueados sin exponer secretos.
 - [ ] Revisar consola del navegador, logs del servidor, enlaces externos y respuestas 404/500 durante todos los recorridos.
 - [ ] Medir Home, catálogo y detalle con Lighthouse en mobile; registrar LCP, CLS, INP y oportunidades antes de autorizar deploy.

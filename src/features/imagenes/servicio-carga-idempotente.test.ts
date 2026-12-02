@@ -39,6 +39,7 @@ function dependencias(
     subirBlob: vi.fn().mockResolvedValue(blob),
     persistir: vi.fn().mockResolvedValue(imagen),
     eliminarBlob: vi.fn().mockResolvedValue(undefined),
+    esReferenciaPropia: vi.fn().mockReturnValue(true),
     ...parciales,
   };
 }
@@ -73,6 +74,35 @@ describe("carga idempotente de imágenes", () => {
         ...imagen,
         rutaImagen:
           "https://store.public.blob.vercel-storage.com/productos/producto/carga-otrahuella.webp",
+      }),
+    });
+
+    await expect(ejecutar(deps)).resolves.toMatchObject({
+      exito: false,
+      codigo: "IDENTIFICADOR_REUTILIZADO",
+    });
+    expect(deps.subirBlob).not.toHaveBeenCalled();
+  });
+
+  it("rechaza recuperar una ruta coincidente de otro almacenamiento", async () => {
+    const deps = dependencias({
+      buscarRegistroPorCarga: vi.fn().mockResolvedValue(imagen),
+      esReferenciaPropia: vi.fn().mockReturnValue(false),
+    });
+
+    await expect(ejecutar(deps)).resolves.toMatchObject({
+      exito: false,
+      codigo: "IDENTIFICADOR_REUTILIZADO",
+    });
+    expect(deps.subirBlob).not.toHaveBeenCalled();
+    expect(deps.persistir).not.toHaveBeenCalled();
+  });
+
+  it("rechaza una URL propia cuyo pathname sólo contiene al esperado", async () => {
+    const deps = dependencias({
+      buscarRegistroPorCarga: vi.fn().mockResolvedValue({
+        ...imagen,
+        rutaImagen: `https://store.public.blob.vercel-storage.com/otro/${pathname}`,
       }),
     });
 

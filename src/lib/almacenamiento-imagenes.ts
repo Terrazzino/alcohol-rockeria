@@ -9,6 +9,7 @@ import {
   type ResultadoIdentidadBlob,
 } from "@/domain/identidad-blob";
 import type { BlobCargaImagen } from "@/domain/imagenes";
+import { validarPathnameImagenProducto } from "@/domain/pathnames-imagenes";
 
 const EXTENSIONES_POR_MIME = {
   "image/jpeg": "jpg",
@@ -19,13 +20,27 @@ const EXTENSIONES_POR_MIME = {
 
 export type ResultadoEliminacionImagenAlmacenada =
   | { estado: "eliminada" }
+  | { estado: "referencia_productiva" }
   | { estado: "referencia_externa" }
+  | { estado: "referencia_compartida" }
+  | { estado: "pathname_no_autorizado" }
+  | { estado: "otro_producto" }
   | { estado: "url_invalida" }
   | { estado: "configuracion_invalida"; codigo: CodigoConfiguracionBlob };
 
+export interface SolicitudEliminacionImagenAlmacenada {
+  rutaImagen: string;
+  productoId: string;
+  referenciadaPorOtroRegistro?: boolean;
+}
+
 export interface ResumenEliminacionImagenesAlmacenadas {
   eliminadas: number;
+  referenciasProductivas: number;
   referenciasExternas: number;
+  referenciasCompartidas: number;
+  pathnamesNoAutorizados: number;
+  referenciasOtroProducto: number;
   urlsInvalidas: number;
   configuracionesInvalidas: number;
   fallidas: number;
@@ -49,7 +64,7 @@ export class ErrorOperacionAlmacenamientoBlob extends Error {
 
 type IdentidadBlobValida = Extract<ResultadoIdentidadBlob, { valida: true }>;
 
-function resolverIdentidadActiva() {
+export function resolverIdentidadBlobActiva() {
   return resolverIdentidadBlob({
     expectedStoreId: process.env.BLOB_EXPECTED_STORE_ID,
     productionStoreId: process.env.BLOB_PRODUCTION_STORE_ID,
@@ -61,7 +76,7 @@ function resolverIdentidadActiva() {
 }
 
 function exigirIdentidadActiva() {
-  const identidad = resolverIdentidadActiva();
+  const identidad = resolverIdentidadBlobActiva();
   if (!identidad.valida) {
     throw new ErrorConfiguracionAlmacenamientoBlob(identidad.codigo);
   }
@@ -194,9 +209,9 @@ export async function subirImagenProductoIdempotente(
 }
 
 export async function eliminarImagenAlmacenada(
-  rutaImagen: string,
+  solicitud: SolicitudEliminacionImagenAlmacenada,
 ): Promise<ResultadoEliminacionImagenAlmacenada> {
-  const identidad = resolverIdentidadActiva();
+  const identidad = resolverIdentidadBlobActiva();
   if (!identidad.valida) {
     return {
       estado: "configuracion_invalida",
@@ -204,10 +219,29 @@ export async function eliminarImagenAlmacenada(
     };
   }
 
-  const referencia = clasificarReferenciaBlob(rutaImagen, identidad);
+  const referencia = clasificarReferenciaBlob(solicitud.rutaImagen, identidad);
   if (referencia.tipo === "invalida") return { estado: "url_invalida" };
+  if (referencia.tipo === "productiva") {
+    return { estado: "referencia_productiva" };
+  }
   if (referencia.tipo === "externa") {
     return { estado: "referencia_externa" };
+  }
+
+  const pathname = validarPathnameImagenProducto(
+    new URL(referencia.url).pathname,
+    solicitud.productoId,
+  );
+  if (!pathname.valido) {
+    return {
+      estado:
+        pathname.codigo === "OTRO_PRODUCTO"
+          ? "otro_producto"
+          : "pathname_no_autorizado",
+    };
+  }
+  if (solicitud.referenciadaPorOtroRegistro) {
+    return { estado: "referencia_compartida" };
   }
 
   await ejecutarOperacionBlob("ELIMINAR", () =>
@@ -216,8 +250,14 @@ export async function eliminarImagenAlmacenada(
   return { estado: "eliminada" };
 }
 
-export async function eliminarImagenPropiaAlmacenada(rutaImagen: string) {
-  const resultado = await eliminarImagenAlmacenada(rutaImagen);
+export async function eliminarImagenPropiaAlmacenada(
+  rutaImagen: string,
+  productoId: string,
+) {
+  const resultado = await eliminarImagenAlmacenada({
+    rutaImagen,
+    productoId,
+  });
   if (resultado.estado !== "eliminada") {
     throw new Error(
       "La compensación se bloqueó porque el archivo no pertenece al almacenamiento autorizado.",
@@ -226,23 +266,39 @@ export async function eliminarImagenPropiaAlmacenada(rutaImagen: string) {
 }
 
 export async function eliminarImagenesAlmacenadas(
-  rutasImagenes: string[],
+  solicitudes: SolicitudEliminacionImagenAlmacenada[],
 ): Promise<ResumenEliminacionImagenesAlmacenadas> {
   const resumen: ResumenEliminacionImagenesAlmacenadas = {
     eliminadas: 0,
+    referenciasProductivas: 0,
     referenciasExternas: 0,
+    referenciasCompartidas: 0,
+    pathnamesNoAutorizados: 0,
+    referenciasOtroProducto: 0,
     urlsInvalidas: 0,
     configuracionesInvalidas: 0,
     fallidas: 0,
   };
 
   await Promise.all(
-    rutasImagenes.map(async (ruta) => {
+    solicitudes.map(async (solicitud) => {
       try {
-        const resultado = await eliminarImagenAlmacenada(ruta);
+        const resultado = await eliminarImagenAlmacenada(solicitud);
         if (resultado.estado === "eliminada") resumen.eliminadas += 1;
+        if (resultado.estado === "referencia_productiva") {
+          resumen.referenciasProductivas += 1;
+        }
         if (resultado.estado === "referencia_externa") {
           resumen.referenciasExternas += 1;
+        }
+        if (resultado.estado === "referencia_compartida") {
+          resumen.referenciasCompartidas += 1;
+        }
+        if (resultado.estado === "pathname_no_autorizado") {
+          resumen.pathnamesNoAutorizados += 1;
+        }
+        if (resultado.estado === "otro_producto") {
+          resumen.referenciasOtroProducto += 1;
         }
         if (resultado.estado === "url_invalida") resumen.urlsInvalidas += 1;
         if (resultado.estado === "configuracion_invalida") {

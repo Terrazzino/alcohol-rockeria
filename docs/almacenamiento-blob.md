@@ -63,3 +63,25 @@ Si OIDC falla, reponer temporalmente `BLOB_READ_WRITE_TOKEN` en el entorno afect
 ## Límites
 
 El repositorio no controla scripts externos, el dashboard, deployments antiguos ni conexiones configuradas directamente fuera del proyecto. `BLOB_WEBHOOK_PUBLIC_KEY` no se usa actualmente porque no existen callbacks ni uploads presignados.
+
+## Referencias heredadas
+
+La clasificación diferencia una URL propia, productiva, externa o inválida. Local
+y Preview nunca envían una URL productiva a `del`; una eliminación administrativa
+sólo desvincula esa fila y conserva el archivo original.
+
+Las ramas Neon creadas desde Production deben ejecutar el procedimiento de
+[`materializacion-imagenes-heredadas.md`](materializacion-imagenes-heredadas.md)
+antes de habilitar operaciones destructivas.
+
+## Eliminaciones y auditoría
+
+Las eliminaciones de imágenes validan además que el pathname pertenezca al
+producto y a uno de los dos prefijos autorizados. PostgreSQL confirma primero; Blob
+se limpia después y sólo si ninguna referencia vigente utiliza la misma URL. Un
+fallo posterior de Blob puede dejar un archivo huérfano, pero nunca revierte ni
+disfraza una eliminación ya confirmada en PostgreSQL.
+
+El procedimiento completo, los errores parciales, las confirmaciones y el auditor
+de sólo lectura se documentan en
+[`eliminacion-segura-imagenes.md`](eliminacion-segura-imagenes.md).

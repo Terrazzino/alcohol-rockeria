@@ -502,6 +502,43 @@ No se ejecutan migraciones ni modificaciones directas sobre Neon. Una limpieza f
 - conservar el aislamiento real mediante credenciales y permisos separados, dado que las variables preventivas son configurables;
 - mantener la Fase 18 abierta y la Etapa B pendiente de autorización.
 
+## Materialización segura de imágenes heredadas
+
+- clasificar por separado referencias del store activo, Production, otros stores y
+  URLs inválidas;
+- impedir que la recuperación idempotente acepte una URL de otro hostname;
+- advertir antes de desvincular referencias heredadas en operaciones destructivas;
+- disponer de una herramienta de consola con dry-run de sólo lectura por defecto;
+- copiar mediante HTTPS público sin credenciales productivas, validando timeout,
+  tamaño, firma binaria y SHA-256;
+- usar pathnames deterministas, sin sobrescritura, y actualización condicional
+  atómica exclusivamente en Neon Development;
+- informar posibles archivos huérfanos sin eliminarlos automáticamente;
+- exigir materialización y auditoría al crear futuras ramas Neon desde Production;
+- mantener la Fase 18 abierta hasta ejecutar y aprobar el dry-run y la posterior
+  materialización manual.
+
+## Refuerzo de operaciones destructivas
+
+- limitar eliminaciones a los prefijos ordinario y materializado del producto
+  exacto;
+- conservar archivos que sigan referenciados y bloquear rutas manipuladas, de
+  otros productos o de otros stores;
+- exigir confirmación server-side exacta además del diálogo y del administrador
+  activo;
+- mantener el orden PostgreSQL → Blob e informar fallos parciales sin limpieza
+  destructiva automática;
+- auditar con paginación posibles huérfanos ordinarios y materializados de al menos
+  siete días, exclusivamente en Development y en modo de sólo lectura;
+- validar manualmente cascadas y borrados con los dos productos de aislamiento antes
+  de cerrar la Fase 18.
+
+La eliminación individual y completa de `PRUEBA AISLAMIENTO DEV` desde localhost
+quedó aprobada el 2 de diciembre de 2026. Se verificaron la cascada efectiva de sus
+variantes, la ausencia de huérfanos y la conservación de las tres imágenes
+restantes. La prueba equivalente de `PRUEBA AISLAMIENTO PREVIEW` sigue pendiente y
+requiere actualizar exclusivamente el deployment Preview.
+
 `npm audit` ya no informa vulnerabilidades críticas ni alertas en las dependencias runtime corregibles detectadas. Mantiene alertas altas transitivas en ESLint y Prisma CLI para las que actualmente propone downgrades mayores incompatibles; no se aplicó `--force`. Deben reevaluarse antes del deploy cuando exista una actualización compatible de sus mantenedores.
 
 ## Revisiones

@@ -167,6 +167,15 @@ describe("clasificación de referencias Blob", () => {
     ).toMatchObject({ tipo: "externa" });
   });
 
+  it("distingue explícitamente una URL del almacenamiento productivo", () => {
+    expect(
+      clasificarReferenciaBlob(
+        "https://prod789.public.blob.vercel-storage.com/productos/imagen.webp",
+        identidadValida(),
+      ),
+    ).toMatchObject({ tipo: "productiva" });
+  });
+
   it.each([
     "no-es-una-url",
     "http://abc123.public.blob.vercel-storage.com/productos/imagen.webp",

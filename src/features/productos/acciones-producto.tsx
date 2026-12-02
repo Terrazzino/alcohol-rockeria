@@ -4,6 +4,10 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 
 import { DialogoConfirmacion } from "@/components/admin/dialogo-confirmacion";
+import {
+  CAMPO_CONFIRMACION_ELIMINACION,
+  crearConfirmacionEliminacion,
+} from "@/domain/confirmacion-destructiva";
 import { Button, buttonStyles } from "@/components/ui/button";
 import {
   ESTADOS_PUBLICACION_PRODUCTO,
@@ -164,11 +168,17 @@ export function AccionesProducto({
           {mensajeError}
         </p>
       ) : null}
-      <form action={accionEliminar} className="hidden" id={`eliminar-${id}`} />
+      <form action={accionEliminar} className="hidden" id={`eliminar-${id}`}>
+        <input
+          type="hidden"
+          name={CAMPO_CONFIRMACION_ELIMINACION}
+          value={crearConfirmacionEliminacion("producto", id)}
+        />
+      </form>
       <DialogoConfirmacion
         abierto={dialogoAbierto && !estadoEliminar.exito}
         titulo={`¿Eliminar “${nombre}”?`}
-        descripcion="Esta acción elimina el producto de forma permanente. Si tiene imágenes o variantes relacionadas, también se eliminarán según las reglas actuales de la base de datos."
+        descripcion="Esta acción elimina el producto y sus referencias de forma permanente. Sólo se borrarán archivos del almacenamiento autorizado de este entorno; los archivos referenciados desde Producción se conservarán."
         procesando={eliminando}
         mensajeError={estadoEliminar.exito ? undefined : estadoEliminar.mensaje}
         alCancelar={() => setDialogoAbierto(false)}
