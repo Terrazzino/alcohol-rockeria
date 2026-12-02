@@ -7,15 +7,15 @@ import { buttonStyles } from "@/components/ui/button";
 import { obtenerBandas } from "@/data/bandas";
 import { ListadoBandas } from "@/features/bandas/listado-bandas";
 
-export const metadata: Metadata = { title: "Bandas | Administración" };
+export const metadata: Metadata = { title: "Temáticas | Administración" };
 
 interface PaginaBandasProps {
   searchParams: Promise<{ resultado?: string | string[] }>;
 }
 
 const mensajesResultado: Record<string, string> = {
-  creada: "La banda se creó correctamente.",
-  actualizada: "La banda se actualizó correctamente.",
+  creada: "La temática se creó correctamente.",
+  actualizada: "La temática se actualizó correctamente.",
 };
 
 export default async function PaginaBandas({
@@ -33,12 +33,12 @@ export default async function PaginaBandas({
   return (
     <>
       <EncabezadoPaginaAdmin
-        titulo="Bandas"
-        descripcion="Administrá las bandas que funcionarán como una de las entradas principales al catálogo."
+        titulo="Temáticas"
+        descripcion="Consultá y mantené las bandas, equipos y otras temáticas creadas habitualmente desde los productos."
         etiqueta="Catálogo"
         acciones={
           <Link href="/admin/bandas/nueva" className={buttonStyles()}>
-            Crear banda
+            Crear temática manualmente
           </Link>
         }
       />
@@ -46,20 +46,20 @@ export default async function PaginaBandas({
       {mensaje ? (
         <p
           role="status"
-          className="mt-6 rounded-sm border border-success/40 bg-success-soft p-4 text-sm text-success"
+          className="mt-4 rounded-sm border border-success/40 bg-success-soft p-3 text-sm text-success"
         >
           {mensaje}
         </p>
       ) : null}
 
-      <div className="pt-7 sm:pt-8">
+      <div className="pt-5 sm:pt-6">
         {bandas.length === 0 ? (
           <EstadoVacioAdmin
-            titulo="No hay bandas todavía"
-            descripcion="Creá la primera banda para empezar a organizar el catálogo. No se cargaron datos automáticos."
+            titulo="No hay temáticas todavía"
+            descripcion="Las temáticas se crean normalmente al cargar productos; también podés crear una manualmente para completar sus datos avanzados."
             accion={
               <Link href="/admin/bandas/nueva" className={buttonStyles()}>
-                Crear primera banda
+                Crear temática manualmente
               </Link>
             }
           />

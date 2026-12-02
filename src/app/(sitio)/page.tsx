@@ -6,7 +6,7 @@ import {
   type ParametrosUrlCatalogo,
 } from "@/domain/catalogo-publico";
 import {
-  BandasPublicas,
+  TematicasPublicas,
   CategoriasPublicas,
   FiltrosCatalogoPublico,
   ProductosPublicos,
@@ -39,36 +39,17 @@ export default async function PaginaInicio({
     <main id="contenido-principal" className="flex-1">
       <HeroInicio configuracion={inicio.configuracion} />
 
-      <Section
-        id="categorias"
-        eyebrow="Explorá"
-        title="Categorías"
-        description="Elegí una categoría para aplicar ese filtro al catálogo."
-      >
-        <CategoriasPublicas categorias={catalogo.categorias} />
-      </Section>
-
-      <Section
-        id="bandas"
-        className="border-y border-border bg-background-secondary"
-        eyebrow="Encontrá tu sonido"
-        title="Bandas"
-        description="Accedé directamente a los productos de cada banda visible."
-      >
-        <BandasPublicas bandas={catalogo.bandas} />
-      </Section>
-
       <ProductosDestacadosInicio productos={inicio.destacados} />
 
       <Section
         id="productos"
         eyebrow="Catálogo actual"
         title="Todos los productos"
-        description="Buscá y combiná filtros sobre los productos publicados por el comercio."
+        description="Buscá por producto, categoría o temática. Los precios son informativos."
       >
         <FiltrosCatalogoPublico
           categorias={catalogo.categorias}
-          bandas={catalogo.bandas}
+          tematicas={catalogo.tematicas}
           criterios={catalogo.criterios}
           totalResultados={catalogo.paginacion.totalProductos}
         />
@@ -77,6 +58,25 @@ export default async function PaginaInicio({
           productos={catalogo.productos}
           paginacion={catalogo.paginacion}
         />
+      </Section>
+
+      <Section
+        id="categorias"
+        className="border-y border-border bg-background-secondary"
+        eyebrow="Explorá"
+        title="Categorías"
+        description="Entrá directamente a una categoría del catálogo."
+      >
+        <CategoriasPublicas categorias={catalogo.categorias} />
+      </Section>
+
+      <Section
+        id="tematicas"
+        eyebrow="Encontrá lo que te representa"
+        title="Temáticas"
+        description="Explorá bandas, equipos y otras temáticas."
+      >
+        <TematicasPublicas tematicas={catalogo.tematicas} />
       </Section>
 
       <TrayectoriaInicio configuracion={inicio.configuracion} />

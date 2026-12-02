@@ -85,9 +85,9 @@ export default async function PaginaVariantesProducto({
         </div>
         <div className="h-auto w-px bg-border" aria-hidden="true" />
         <div>
-          <span className="text-muted">Banda</span>
+          <span className="text-muted">Temática</span>
           <p className="mt-1 font-semibold">
-            {producto.banda?.nombre ?? "Sin banda"}
+            {producto.tematica?.nombre ?? "Sin temática"}
           </p>
         </div>
         <Badge className="self-center">Producto</Badge>
@@ -96,13 +96,13 @@ export default async function PaginaVariantesProducto({
       {mensaje ? (
         <p
           role="status"
-          className="mt-6 rounded-sm border border-success/40 bg-success-soft p-4 text-sm text-success"
+          className="mt-4 rounded-sm border border-success/40 bg-success-soft p-3 text-sm text-success"
         >
           {mensaje}
         </p>
       ) : null}
 
-      <div className="pt-7 sm:pt-8">
+      <div className="pt-5 sm:pt-6">
         {variantes.length === 0 ? (
           <EstadoVacioAdmin
             titulo="Este producto no tiene variantes"

@@ -18,7 +18,7 @@ export function FormularioInicioSesion() {
   );
 
   return (
-    <form action={accion} className="mt-7 grid gap-5" noValidate>
+    <form action={accion} className="mt-5 grid gap-4" noValidate>
       <Input
         id="correo"
         name="correo"
@@ -30,6 +30,7 @@ export function FormularioInicioSesion() {
         autoFocus
         error={estado.errores?.correo}
         disabled={pendiente}
+        density="compact"
       />
       <Input
         id="contrasena"
@@ -41,6 +42,7 @@ export function FormularioInicioSesion() {
         minLength={12}
         error={estado.errores?.contrasena}
         disabled={pendiente}
+        density="compact"
       />
 
       {estado.mensaje ? (
@@ -53,12 +55,7 @@ export function FormularioInicioSesion() {
         </p>
       ) : null}
 
-      <Button
-        type="submit"
-        size="lg"
-        className="mt-1 w-full"
-        disabled={pendiente}
-      >
+      <Button type="submit" className="w-full" disabled={pendiente}>
         {pendiente ? "Iniciando sesión…" : "Iniciar sesión"}
       </Button>
     </form>

@@ -10,9 +10,14 @@ import {
   crearImagen,
   definirImagenPrincipal,
   eliminarImagen,
+  obtenerImagenPorCarga,
   obtenerImagenPorId,
+  obtenerImagenPorRuta,
   obtenerProductoParaImagenes,
+  obtenerRutasImagenReferenciadas,
 } from "@/data/imagenes";
+import { tieneConfirmacionEliminacion } from "@/domain/confirmacion-destructiva";
+import { clasificarReferenciaBlob } from "@/domain/identidad-blob";
 import {
   mapearErroresImagen,
   validarArchivoImagen,
@@ -21,9 +26,16 @@ import {
 } from "@/domain/imagenes";
 import { exigirAdministradorActivo } from "@/features/autenticacion/sesion";
 import {
+  buscarBlobsCargaImagen,
+  calcularHuellaArchivo,
+  crearPathnameCargaImagen,
   eliminarImagenAlmacenada,
+  eliminarImagenPropiaAlmacenada,
+  resolverIdentidadBlobActiva,
   subirImagenProducto,
+  subirImagenProductoIdempotente,
 } from "@/lib/almacenamiento-imagenes";
+import { ejecutarCargaImagenIdempotente } from "@/features/imagenes/servicio-carga-idempotente";
 
 export interface EstadoFormularioImagen {
   mensaje?: string;
@@ -33,6 +45,19 @@ export interface EstadoFormularioImagen {
 export interface EstadoAccionImagen {
   exito?: boolean;
   mensaje?: string;
+}
+
+export interface ResultadoCargaImagenIntegrada {
+  exito: boolean;
+  mensaje: string;
+  imagen?: {
+    id: string;
+    rutaImagen: string;
+    textoAlternativo: string;
+    orden: number;
+    esPrincipal: boolean;
+  };
+  recuperada?: boolean;
 }
 
 const esquemaId = z.uuid();
@@ -133,7 +158,7 @@ export async function accionSubirImagen(
   } catch (error) {
     if (rutaSubida) {
       try {
-        await eliminarImagenAlmacenada(rutaSubida);
+        await eliminarImagenPropiaAlmacenada(rutaSubida, productoId);
       } catch (errorLimpieza) {
         console.error("No se pudo compensar el Blob subido", errorLimpieza);
       }
@@ -152,6 +177,103 @@ export async function accionSubirImagen(
 
   revalidarImagenes(productoId);
   redirect(`/admin/productos/${productoId}/imagenes?resultado=subida`);
+}
+
+export async function accionSubirImagenIntegrada(
+  productoId: string,
+  cargaId: string,
+  formulario: FormData,
+): Promise<ResultadoCargaImagenIntegrada> {
+  await exigirAdministradorActivo();
+
+  if (
+    !esquemaId.safeParse(productoId).success ||
+    !esquemaId.safeParse(cargaId).success
+  ) {
+    return { exito: false, mensaje: "La carga de imagen no es válida." };
+  }
+
+  const resultadoDatos = validarDatosImagen(leerDatos(formulario));
+  const archivo = formulario.get("archivo");
+  if (!resultadoDatos.success || !(archivo instanceof File)) {
+    return { exito: false, mensaje: "Revisá los datos de la imagen." };
+  }
+  const errorArchivo = validarArchivoImagen(archivo);
+  if (errorArchivo) return { exito: false, mensaje: errorArchivo };
+
+  try {
+    const errorContexto = await verificarContexto(productoId);
+    if (errorContexto) return { exito: false, mensaje: errorContexto };
+
+    const huella = await calcularHuellaArchivo(archivo);
+    const pathname = crearPathnameCargaImagen(
+      productoId,
+      cargaId,
+      huella,
+      archivo.type,
+    );
+    const resultado = await ejecutarCargaImagenIdempotente({
+      pathnameEsperado: pathname,
+      tipoEsperado: archivo.type,
+      tamanoEsperado: archivo.size,
+      datos: resultadoDatos.data,
+      dependencias: {
+        buscarRegistroPorCarga: () =>
+          obtenerImagenPorCarga(productoId, cargaId),
+        buscarRegistroPorRuta: (ruta) => obtenerImagenPorRuta(productoId, ruta),
+        buscarBlobs: () => buscarBlobsCargaImagen(productoId, cargaId),
+        subirBlob: () => subirImagenProductoIdempotente(pathname, archivo),
+        persistir: (ruta, datos) => crearImagen(productoId, ruta, datos),
+        eliminarBlob: (ruta) =>
+          eliminarImagenPropiaAlmacenada(ruta, productoId),
+        esReferenciaPropia: (ruta) => {
+          const identidad = resolverIdentidadBlobActiva();
+          return (
+            identidad.valida &&
+            clasificarReferenciaBlob(ruta, identidad).tipo === "propia"
+          );
+        },
+      },
+    });
+
+    if (!resultado.exito) {
+      if (resultado.codigo === "IDENTIFICADOR_REUTILIZADO") {
+        return {
+          exito: false,
+          mensaje:
+            "Este intento de carga ya corresponde a otra fotografía. Volvé a seleccionarla.",
+        };
+      }
+      return {
+        exito: false,
+        mensaje: resultado.limpiezaFallida
+          ? "La imagen no pudo asociarse y el archivo remoto requiere limpieza. Podés reintentar sin duplicar el producto."
+          : "La imagen no pudo asociarse al producto. Podés reintentar.",
+      };
+    }
+
+    revalidarImagenes(productoId);
+    return {
+      exito: true,
+      mensaje: resultado.recuperada
+        ? "Imagen recuperada correctamente."
+        : "Imagen guardada correctamente.",
+      imagen: {
+        id: resultado.imagen.id,
+        rutaImagen: resultado.imagen.rutaImagen,
+        textoAlternativo: resultado.imagen.textoAlternativo,
+        orden: resultado.imagen.orden,
+        esPrincipal: resultado.imagen.esPrincipal,
+      },
+      recuperada: resultado.recuperada,
+    };
+  } catch (error) {
+    console.error("Error en la carga integrada de imagen", error);
+    return {
+      exito: false,
+      mensaje: "No se pudo guardar la imagen. Podés reintentar.",
+    };
+  }
 }
 
 export async function accionActualizarImagen(
@@ -226,6 +348,7 @@ export async function accionEliminarImagen(
   productoId: string,
   imagenId: string,
   estadoAnterior: EstadoAccionImagen,
+  formulario: FormData,
 ): Promise<EstadoAccionImagen> {
   void estadoAnterior;
   await exigirAdministradorActivo();
@@ -236,14 +359,48 @@ export async function accionEliminarImagen(
   ) {
     return { mensaje: "El identificador de la imagen no es válido." };
   }
+  if (!tieneConfirmacionEliminacion(formulario, "imagen", imagenId)) {
+    return { mensaje: "Confirmá explícitamente la eliminación de la imagen." };
+  }
 
   try {
     const imagen = await eliminarImagen(productoId, imagenId);
     if (!imagen) return { mensaje: "La imagen ya no existe." };
 
-    let mensaje = "Imagen eliminada.";
+    let mensaje: string;
     try {
-      await eliminarImagenAlmacenada(imagen.rutaImagen);
+      const referencias = await obtenerRutasImagenReferenciadas([
+        imagen.rutaImagen,
+      ]);
+      const resultado = await eliminarImagenAlmacenada({
+        rutaImagen: imagen.rutaImagen,
+        productoId,
+        referenciadaPorOtroRegistro: referencias.has(imagen.rutaImagen),
+      });
+      if (resultado.estado === "eliminada") {
+        mensaje = "Imagen eliminada.";
+      } else if (resultado.estado === "referencia_productiva") {
+        mensaje =
+          "La referencia heredada se quitó del producto. El archivo de Producción no fue eliminado.";
+      } else if (resultado.estado === "referencia_externa") {
+        mensaje =
+          "La referencia se quitó del producto. El archivo pertenece a otro almacenamiento y no fue eliminado.";
+      } else if (resultado.estado === "referencia_compartida") {
+        mensaje =
+          "La referencia se quitó del producto, pero el archivo continúa asociado a otro registro y no fue eliminado.";
+      } else if (resultado.estado === "otro_producto") {
+        mensaje =
+          "La referencia se quitó del producto, pero el pathname pertenece a otro producto y no fue eliminado.";
+      } else if (resultado.estado === "pathname_no_autorizado") {
+        mensaje =
+          "La referencia se quitó del producto, pero su pathname no está autorizado y no se intentó eliminar el archivo.";
+      } else if (resultado.estado === "url_invalida") {
+        mensaje =
+          "La referencia se quitó del producto, pero su URL no es válida y no se intentó eliminar ningún archivo.";
+      } else {
+        mensaje =
+          "La referencia se quitó del producto, pero la configuración de Blob no pudo verificarse y no se intentó eliminar ningún archivo.";
+      }
     } catch (errorBlob) {
       console.error("No se pudo eliminar el archivo de Vercel Blob", errorBlob);
       mensaje =

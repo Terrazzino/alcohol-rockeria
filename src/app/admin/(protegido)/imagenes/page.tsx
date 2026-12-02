@@ -19,7 +19,7 @@ export default async function PaginaImagenes() {
         descripcion="Elegí un producto para subir, ordenar y describir sus imágenes."
         etiqueta="Catálogo"
       />
-      <div className="pt-7 sm:pt-8">
+      <div className="pt-5 sm:pt-6">
         {productos.length === 0 ? (
           <EstadoVacioAdmin
             titulo="No hay productos todavía"

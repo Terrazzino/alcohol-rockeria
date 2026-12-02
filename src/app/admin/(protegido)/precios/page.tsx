@@ -36,21 +36,21 @@ export default async function PaginaPrecios({
     <>
       <EncabezadoPaginaAdmin
         titulo="Precios"
-        descripcion="Actualizá precios individuales o aplicá una variación porcentual con preview y confirmación previa."
-        etiqueta="Catálogo"
+        descripcion="Editá un producto o prepará una actualización masiva con vista previa."
+        etiqueta="Gestión"
       />
 
       {resultado === "actualizados" && Number.isSafeInteger(cantidad) ? (
         <p
           role="status"
-          className="mt-6 rounded-sm border border-success/40 bg-success-soft p-4 text-sm text-success"
+          className="mt-4 rounded-sm border border-success/40 bg-success-soft p-3 text-sm text-success"
         >
           Los precios de {cantidad} {cantidad === 1 ? "producto" : "productos"}{" "}
           se actualizaron correctamente.
         </p>
       ) : null}
 
-      <div className="pt-7 sm:pt-8">
+      <div className="pt-4">
         {opciones.productos.length === 0 ? (
           <EstadoVacioAdmin
             titulo="No hay productos para actualizar"
@@ -58,16 +58,16 @@ export default async function PaginaPrecios({
           />
         ) : (
           <>
-            <section className="rounded-sm border border-border bg-surface p-4 shadow-card sm:p-6">
-              <div className="mb-6">
+            <section className="rounded-sm border border-border bg-surface p-4 shadow-card sm:p-5">
+              <div className="mb-4 border-b border-border pb-4">
                 <p className="eyebrow">Actualización masiva</p>
-                <h2 className="mt-2 font-display text-3xl font-bold uppercase tracking-wide">
+                <h2 className="mt-1.5 font-display text-xl font-bold uppercase tracking-wide sm:text-2xl">
                   Preparar variación
                 </h2>
-                <p className="mt-3 max-w-3xl text-sm leading-6 text-foreground-secondary">
+                <p className="mt-1.5 max-w-3xl text-sm leading-5 text-foreground-secondary">
                   La regla redondea al centavo más cercano; en caso de empate,
-                  redondea hacia arriba. Ningún cambio se guarda hasta confirmar
-                  el preview.
+                  redondea hacia arriba. Nada se guarda antes de revisar y
+                  confirmar la vista previa.
                 </p>
               </div>
               <GestorPrecios opciones={opciones} />

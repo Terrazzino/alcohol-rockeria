@@ -7,7 +7,7 @@ import { obtenerBandaPorId } from "@/data/bandas";
 import { FormularioBanda } from "@/features/bandas/formulario-banda";
 
 export const metadata: Metadata = {
-  title: "Editar banda | Administración",
+  title: "Editar temática | Administración",
 };
 
 interface PaginaEditarBandaProps {
@@ -27,11 +27,11 @@ export default async function PaginaEditarBanda({
   return (
     <>
       <EncabezadoPaginaAdmin
-        titulo="Editar banda"
+        titulo="Editar temática"
         descripcion={`Actualizá la información y visibilidad de “${banda.nombre}”.`}
-        etiqueta="Bandas"
+        etiqueta="Temáticas"
       />
-      <div className="pt-7 sm:pt-8">
+      <div className="pt-5 sm:pt-6">
         <FormularioBanda banda={banda} />
       </div>
     </>

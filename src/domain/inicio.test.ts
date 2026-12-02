@@ -25,13 +25,33 @@ describe("normalizarConfiguracionPublica", () => {
     });
   });
 
-  it("descarta configuraciones ausentes o inválidas", () => {
+  it("descarta una configuración inexistente", () => {
     expect(normalizarConfiguracionPublica(null)).toBeNull();
+  });
+
+  it("expone una configuración pública parcial", () => {
+    expect(
+      normalizarConfiguracionPublica({ numeroWhatsapp: "+54 9 341 555-1234" }),
+    ).toMatchObject({
+      numeroWhatsapp: "5493415551234",
+      nombreTienda: null,
+      urlInstagram: null,
+      textoHistoria: null,
+    });
+  });
+
+  it("descarta sólo el campo público inválido", () => {
     expect(
       normalizarConfiguracionPublica({
         ...configuracion,
         urlInstagram: "javascript:alert(1)",
       }),
-    ).toBeNull();
+    ).toEqual({
+      ...configuracion,
+      nombreTienda: "Alcohol Rockería",
+      tituloPrincipal: "Desde 1990 junto al Rock",
+      numeroWhatsapp: "5493415551234",
+      urlInstagram: null,
+    });
   });
 });

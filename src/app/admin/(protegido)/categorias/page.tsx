@@ -34,11 +34,11 @@ export default async function PaginaCategorias({
     <>
       <EncabezadoPaginaAdmin
         titulo="Categorías"
-        descripcion="Organizá los productos en grupos visibles y ordenados para facilitar la navegación del catálogo."
+        descripcion="Consultá y mantené las categorías creadas habitualmente desde los productos: nombre, imagen, orden, visibilidad y descripción."
         etiqueta="Catálogo"
         acciones={
           <Link href="/admin/categorias/nueva" className={buttonStyles()}>
-            Nueva categoría
+            Crear categoría manualmente
           </Link>
         }
       />
@@ -46,20 +46,20 @@ export default async function PaginaCategorias({
       {mensaje ? (
         <p
           role="status"
-          className="mt-6 rounded-sm border border-success/40 bg-success-soft p-4 text-sm text-success"
+          className="mt-4 rounded-sm border border-success/40 bg-success-soft p-3 text-sm text-success"
         >
           {mensaje}
         </p>
       ) : null}
 
-      <div className="pt-7 sm:pt-8">
+      <div className="pt-5 sm:pt-6">
         {categorias.length === 0 ? (
           <EstadoVacioAdmin
             titulo="Todavía no hay categorías"
-            descripcion="Creá la primera categoría para empezar a organizar el catálogo. No se cargaron datos automáticos."
+            descripcion="Las categorías se crean normalmente al cargar productos; también podés crear una manualmente para completar sus datos avanzados."
             accion={
               <Link href="/admin/categorias/nueva" className={buttonStyles()}>
-                Crear primera categoría
+                Crear categoría manualmente
               </Link>
             }
           />

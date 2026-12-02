@@ -58,7 +58,7 @@ export function DialogoConfirmacion({
       aria-labelledby={idTitulo}
       aria-describedby={idDescripcion}
     >
-      <div className="p-5 sm:p-6">
+      <div className="p-5">
         <p
           className={`eyebrow ${varianteConfirmar === "danger" ? "text-error-light" : "text-accent"}`}
         >
@@ -66,13 +66,13 @@ export function DialogoConfirmacion({
         </p>
         <h2
           id={idTitulo}
-          className="mt-3 font-display text-3xl font-bold uppercase leading-none tracking-wide"
+          className="mt-2 font-display text-2xl font-bold uppercase leading-none tracking-wide"
         >
           {titulo}
         </h2>
         <p
           id={idDescripcion}
-          className="mt-4 text-sm leading-6 text-foreground-secondary"
+          className="mt-3 text-sm leading-6 text-foreground-secondary"
         >
           {descripcion}
         </p>
@@ -84,7 +84,7 @@ export function DialogoConfirmacion({
             {mensajeError}
           </p>
         ) : null}
-        <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button
             variant="secondary"
             onClick={alCancelar}

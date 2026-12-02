@@ -36,8 +36,7 @@ export function FormularioBanda({ banda }: FormularioBandaProps) {
   return (
     <form action={ejecutarAccion} noValidate>
       <ContenedorFormularioAdmin
-        titulo={banda ? "Editar banda" : "Nueva banda"}
-        descripcion="Definí cómo se identifica, ordena y muestra esta banda."
+        densidad="compacta"
         acciones={
           <>
             <Link
@@ -47,7 +46,7 @@ export function FormularioBanda({ banda }: FormularioBandaProps) {
               Cancelar
             </Link>
             <Button type="submit" disabled={pendiente}>
-              {pendiente ? "Guardando…" : "Guardar banda"}
+              {pendiente ? "Guardando…" : "Guardar temática"}
             </Button>
           </>
         }

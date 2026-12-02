@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   normalizarNumeroWhatsapp,
   validarConfiguracionTienda,
+  validarSeccionConfiguracionTienda,
 } from "./configuracion-tienda";
 
 const configuracionValida = {
@@ -46,7 +47,7 @@ describe("validarConfiguracionTienda", () => {
     expect(validarConfiguracionTienda(configuracionValida).success).toBe(true);
   });
 
-  it("rechaza campos obligatorios vacíos", () => {
+  it("convierte campos vacíos en null", () => {
     const resultado = validarConfiguracionTienda({
       ...configuracionValida,
       nombreTienda: " ",
@@ -54,11 +55,60 @@ describe("validarConfiguracionTienda", () => {
       textoHistoria: "  ",
     });
 
-    expect(resultado.success).toBe(false);
-    if (!resultado.success) {
-      expect(resultado.error.issues.map((issue) => issue.path[0])).toEqual(
-        expect.arrayContaining(["nombreTienda", "horarios", "textoHistoria"]),
-      );
+    expect(resultado.success).toBe(true);
+    if (resultado.success) {
+      expect(resultado.data.nombreTienda).toBeNull();
+      expect(resultado.data.horarios).toBeNull();
+      expect(resultado.data.textoHistoria).toBeNull();
+    }
+  });
+
+  it("permite guardar únicamente WhatsApp", () => {
+    const resultado = validarSeccionConfiguracionTienda("contacto", {
+      numeroWhatsapp: "+54 9 341 555-1234",
+      urlInstagram: "",
+    });
+
+    expect(resultado.success).toBe(true);
+    if (resultado.success) {
+      expect(resultado.data).toEqual({
+        numeroWhatsapp: "5493415551234",
+        urlInstagram: null,
+      });
+    }
+  });
+
+  it("permite guardar únicamente el nombre", () => {
+    const resultado = validarSeccionConfiguracionTienda("identidad", {
+      nombreTienda: "Alcohol Rockería",
+      tituloPrincipal: "",
+      subtituloPrincipal: "",
+    });
+
+    expect(resultado.success).toBe(true);
+    if (resultado.success) {
+      expect(resultado.data).toEqual({
+        nombreTienda: "Alcohol Rockería",
+        tituloPrincipal: null,
+        subtituloPrincipal: null,
+      });
+    }
+  });
+
+  it("una sección ignora campos ajenos y no puede sobrescribirlos", () => {
+    const resultado = validarSeccionConfiguracionTienda("contacto", {
+      numeroWhatsapp: "5493415551234",
+      urlInstagram: "",
+      nombreTienda: "valor desactualizado",
+    });
+
+    expect(resultado.success).toBe(true);
+    if (resultado.success) {
+      expect(resultado.data).not.toHaveProperty("nombreTienda");
+      expect(Object.keys(resultado.data)).toEqual([
+        "numeroWhatsapp",
+        "urlInstagram",
+      ]);
     }
   });
 

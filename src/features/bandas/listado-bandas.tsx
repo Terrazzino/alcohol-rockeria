@@ -22,10 +22,10 @@ export function ListadoBandas({ bandas }: ListadoBandasProps) {
           id="titulo-listado-bandas"
           className="font-display text-2xl font-bold uppercase tracking-wide"
         >
-          Bandas cargadas
+          Temáticas cargadas
         </h2>
         <p className="text-sm text-muted">
-          {bandas.length} {bandas.length === 1 ? "banda" : "bandas"}
+          {bandas.length} {bandas.length === 1 ? "temática" : "temáticas"}
         </p>
       </div>
 
@@ -76,7 +76,7 @@ export function ListadoBandas({ bandas }: ListadoBandasProps) {
         <table className="w-full table-fixed border-collapse text-left">
           <thead className="bg-surface-raised text-xs uppercase tracking-[0.12em] text-muted">
             <tr>
-              <th className="w-[32%] px-4 py-3 font-bold">Banda</th>
+              <th className="w-[32%] px-4 py-3 font-bold">Temática</th>
               <th className="w-[12%] px-4 py-3 font-bold">Estado</th>
               <th className="w-[10%] px-4 py-3 font-bold">Orden</th>
               <th className="w-[12%] px-4 py-3 font-bold">Productos</th>

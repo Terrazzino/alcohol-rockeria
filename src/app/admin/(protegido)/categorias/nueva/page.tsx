@@ -12,10 +12,10 @@ export default function PaginaNuevaCategoria() {
     <>
       <EncabezadoPaginaAdmin
         titulo="Nueva categoría"
-        descripcion="Creá una categoría para organizar productos. Podés dejarla oculta hasta que esté lista."
+        descripcion="Creá manualmente una categoría y completá sus datos avanzados. La carga habitual se realiza desde productos."
         etiqueta="Categorías"
       />
-      <div className="pt-7 sm:pt-8">
+      <div className="pt-5 sm:pt-6">
         <FormularioCategoria />
       </div>
     </>

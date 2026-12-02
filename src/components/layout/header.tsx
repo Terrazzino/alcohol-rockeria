@@ -8,7 +8,7 @@ const navigation = [
   { label: "Inicio", href: "/#inicio" },
   { label: "Productos", href: "/#productos" },
   { label: "Categorías", href: "/#categorias" },
-  { label: "Bandas", href: "/#bandas" },
+  { label: "Temáticas", href: "/#tematicas" },
   { label: "El Local", href: "/#local" },
   { label: "Contacto", href: "/#contacto" },
 ] as const;
@@ -28,6 +28,9 @@ function Brand() {
         className="size-11 object-contain sm:size-12"
         priority
       />
+      <span className="hidden font-display text-sm font-bold uppercase leading-none tracking-[0.08em] text-foreground min-[360px]:block sm:text-base">
+        Catálogo
+      </span>
     </Link>
   );
 }
@@ -51,7 +54,7 @@ function NavigationLinks({ mobile = false }: { mobile?: boolean }) {
 export function Header() {
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur-md">
-      <Container className="flex min-h-18 items-center justify-between py-2">
+      <Container className="flex min-h-16 items-center justify-between py-1.5">
         <Brand />
 
         <div className="flex items-center gap-2">
@@ -90,7 +93,7 @@ export function Header() {
               </svg>
             </summary>
             <nav
-              className="absolute right-0 top-[calc(100%+0.75rem)] w-[min(19rem,calc(100vw-2rem))] rounded-sm border border-border bg-surface p-3 shadow-elevated"
+              className="scrollbar-admin absolute right-0 top-[calc(100%+0.5rem)] max-h-[calc(100svh-5.5rem)] w-[min(19rem,calc(100vw-2rem))] overflow-y-auto rounded-sm border border-border bg-surface p-3 shadow-elevated"
               aria-label="Navegación móvil"
             >
               <NavigationLinks mobile />

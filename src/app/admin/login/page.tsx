@@ -23,34 +23,34 @@ export default async function PaginaInicioSesion() {
   return (
     <main
       id="contenido-principal"
-      className="relative isolate flex flex-1 items-center overflow-hidden py-10 sm:py-16"
+      className="relative isolate flex min-h-svh flex-1 items-center overflow-hidden py-6 sm:py-10"
     >
       <div className="absolute inset-0 -z-20 bg-background" />
       <div className="absolute inset-0 -z-10 bg-grain opacity-30" />
-      <div className="absolute left-1/2 top-1/3 -z-10 size-72 -translate-x-1/2 rounded-full bg-accent/8 blur-3xl" />
+      <div className="absolute left-1/2 top-1/3 -z-10 size-64 -translate-x-1/2 rounded-full bg-accent/8 blur-3xl" />
 
-      <Container className="max-w-lg">
+      <Container className="max-w-md">
         <Card className="border-border-strong bg-surface/95 shadow-elevated">
-          <CardContent className="p-6 sm:p-8">
+          <CardContent className="p-5 sm:p-6">
             <Image
               src="/branding/alcohol-rockeria-logo.png"
               alt=""
               width={96}
               height={96}
-              className="mx-auto size-20 object-contain"
+              className="mx-auto size-14 object-contain sm:size-16"
               priority
             />
-            <p className="eyebrow mt-5 text-center">Acceso privado</p>
-            <h1 className="mt-3 text-center font-display text-4xl font-bold uppercase leading-none tracking-wide text-foreground sm:text-5xl">
+            <p className="eyebrow mt-4 text-center">Acceso privado</p>
+            <h1 className="mt-2 text-center font-display text-3xl font-bold uppercase leading-none tracking-wide text-foreground sm:text-4xl">
               Administración
             </h1>
-            <p className="mx-auto mt-4 max-w-sm text-center text-sm leading-6 text-foreground-secondary">
+            <p className="mx-auto mt-3 max-w-sm text-center text-sm leading-5 text-foreground-secondary">
               Ingresá con las credenciales internas de Alcohol Rockería.
             </p>
 
             <FormularioInicioSesion />
 
-            <p className="mt-6 text-center text-xs leading-5 text-muted">
+            <p className="mt-4 text-center text-xs leading-5 text-muted">
               El acceso no permite registro público.
             </p>
           </CardContent>

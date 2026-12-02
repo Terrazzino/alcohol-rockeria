@@ -1,4 +1,3 @@
-import { Badge } from "@/components/ui/badge";
 import { formatearPrecioArgentino } from "@/domain/productos";
 import {
   obtenerPrecioEfectivo,
@@ -45,10 +44,10 @@ export function ListadoVariantes({
           id="titulo-listado-variantes"
           className="font-display text-2xl font-bold uppercase tracking-wide"
         >
-          Variantes cargadas
+          Talles cargados
         </h2>
         <p className="text-sm text-muted">
-          {variantes.length} {variantes.length === 1 ? "variante" : "variantes"}
+          {variantes.length} {variantes.length === 1 ? "talle" : "talles"}
         </p>
       </div>
 
@@ -67,9 +66,6 @@ export function ListadoVariantes({
                   {variante.sku ?? "Sin SKU"}
                 </p>
               </div>
-              <Badge variant={variante.estaDisponible ? "success" : "neutral"}>
-                {variante.estaDisponible ? "Disponible" : "No disponible"}
-              </Badge>
             </div>
 
             <div className="my-4 grid grid-cols-2 gap-3 border-y border-border py-3 text-sm">
@@ -100,11 +96,10 @@ export function ListadoVariantes({
         <table className="w-full table-fixed border-collapse text-left">
           <thead className="bg-surface-raised text-xs uppercase tracking-[0.12em] text-muted">
             <tr>
-              <th className="w-[24%] px-4 py-3 font-bold">Variante</th>
+              <th className="w-[24%] px-4 py-3 font-bold">Talle</th>
               <th className="w-[20%] px-4 py-3 font-bold">Precio efectivo</th>
-              <th className="w-[14%] px-4 py-3 font-bold">Disponibilidad</th>
               <th className="w-[8%] px-4 py-3 font-bold">Orden</th>
-              <th className="w-[34%] px-4 py-3 font-bold">Acciones</th>
+              <th className="w-[48%] px-4 py-3 font-bold">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -123,13 +118,6 @@ export function ListadoVariantes({
                     precioBase={precioBase}
                     precioEspecifico={variante.precioEspecifico}
                   />
-                </td>
-                <td className="px-4 py-4">
-                  <Badge
-                    variant={variante.estaDisponible ? "success" : "neutral"}
-                  >
-                    {variante.estaDisponible ? "Disponible" : "No disponible"}
-                  </Badge>
                 </td>
                 <td className="px-4 py-4 text-sm">{variante.orden}</td>
                 <td className="px-4 py-4">

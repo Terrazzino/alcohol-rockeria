@@ -4,6 +4,10 @@ import Image from "next/image";
 import { useActionState, useState } from "react";
 
 import { DialogoConfirmacion } from "@/components/admin/dialogo-confirmacion";
+import {
+  CAMPO_CONFIRMACION_ELIMINACION,
+  crearConfirmacionEliminacion,
+} from "@/domain/confirmacion-destructiva";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -133,11 +137,17 @@ export function TarjetaImagen({
         action={accionEliminar}
         className="hidden"
         id={`eliminar-imagen-${id}`}
-      />
+      >
+        <input
+          type="hidden"
+          name={CAMPO_CONFIRMACION_ELIMINACION}
+          value={crearConfirmacionEliminacion("imagen", id)}
+        />
+      </form>
       <DialogoConfirmacion
         abierto={dialogoAbierto && !estadoEliminar.exito}
         titulo="¿Eliminar esta imagen?"
-        descripcion={`Se quitará de forma permanente la imagen con texto alternativo “${textoAlternativo}”. Si es la principal, la siguiente imagen pasará a ocupar su lugar.`}
+        descripcion={`Se quitará la referencia de la imagen “${textoAlternativo}”. Sólo se borrará el archivo si pertenece al almacenamiento autorizado de este entorno; una referencia heredada de Producción no borrará el archivo original. Si es la principal, la siguiente imagen pasará a ocupar su lugar.`}
         procesando={eliminando}
         mensajeError={estadoEliminar.exito ? undefined : estadoEliminar.mensaje}
         alCancelar={() => setDialogoAbierto(false)}

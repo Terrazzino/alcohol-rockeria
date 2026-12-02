@@ -2,7 +2,7 @@
 
 ## 1. Visión del producto
 
-Alcohol Rockería necesita una presencia web profesional y mobile-first que permita exhibir su catálogo, organizar productos por categoría y banda, facilitar consultas y reducir la dependencia de la visita física al local para conocer mercadería disponible.
+Alcohol Rockería necesita una presencia web profesional y mobile-first que permita exhibir su catálogo, organizar productos por categoría y temática, facilitar consultas y reducir la dependencia de la visita física al local para conocer mercadería.
 
 La primera versión no será un e-commerce con cobro online.
 
@@ -32,7 +32,7 @@ Permitir que cualquier persona pueda conocer los productos de Alcohol Rockería 
 - Dar visibilidad al catálogo sin necesidad de visitar el local.
 - Facilitar la gestión diaria de productos.
 - Permitir actualizaciones de precio masivas.
-- Organizar la oferta por categorías y bandas.
+- Organizar la oferta por categorías y temáticas (bandas, equipos de fútbol u otros temas).
 - Reforzar la identidad histórica y rockera del negocio.
 - Dejar una base sólida para futuras funciones de venta online.
 
@@ -62,12 +62,11 @@ Puede:
 - iniciar sesión;
 - gestionar productos;
 - gestionar categorías;
-- gestionar bandas;
+- gestionar temáticas;
 - gestionar variantes;
 - gestionar imágenes;
 - modificar precios;
 - aplicar aumentos porcentuales;
-- gestionar disponibilidad;
 - gestionar destacados;
 - modificar configuración del negocio.
 
@@ -81,7 +80,7 @@ Incluido:
 - Catálogo
 - Buscador
 - Filtro por categoría
-- Filtro por banda
+- Filtro por temática
 - Detalle de producto
 - Variantes
 - Carrito
@@ -89,7 +88,7 @@ Incluido:
 - Panel administrador
 - CRUD de productos
 - CRUD de categorías
-- CRUD de bandas
+- mantenimiento avanzado de temáticas
 - CRUD de variantes cuando corresponda
 - CRUD de imágenes de producto
 - Gestión de precio
@@ -124,7 +123,7 @@ Entidades mínimas:
 | Entidad | Create | Read | Update | Delete |
 |---|---:|---:|---:|---:|
 | Categoría | Sí | Sí | Sí | Sí |
-| Banda | Sí | Sí | Sí | Sí |
+| Temática | Sí | Sí | Sí | Sí |
 | Producto | Sí | Sí | Sí | Sí |
 | Variante | Sí | Sí | Sí | Sí |
 | Imagen | Sí | Sí | Sí | Sí |
@@ -151,7 +150,9 @@ Campos iniciales:
 - creado_en
 - actualizado_en
 
-### Banda
+### Temática
+
+La interfaz y el dominio comercial utilizan “Temática”. Para preservar compatibilidad y evitar una migración sin valor funcional, Prisma mantiene internamente el modelo `Banda`, la tabla `bandas` y la relación `banda_id`.
 
 Campos iniciales:
 
@@ -175,18 +176,19 @@ Campos iniciales:
 - descripcion
 - precio_base
 - categoria_id
-- banda_id opcional
+- tematica_id opcional en el dominio (`banda_id` físico por compatibilidad)
 - estado
 - destacado
 - orden opcional
 - creado_en
 - actualizado_en
 
-Estados mínimos:
+Estados administrativos:
 
-- ACTIVO
-- SIN_STOCK
+- PUBLICADO
 - OCULTO
+
+La persistencia conserva `ACTIVO`, `SIN_STOCK` y `OCULTO`. `ACTIVO` y el valor histórico `SIN_STOCK` se interpretan como publicados; la interfaz no muestra ni administra stock. Un producto histórico `SIN_STOCK` no se reescribe al editar otros campos.
 
 ### ImagenProducto
 
@@ -209,7 +211,7 @@ Campos iniciales:
 - nombre
 - sku opcional
 - precio_especifico opcional
-- esta_disponible
+- esta_disponible histórico, conservado pero fuera de las decisiones comerciales
 - orden
 - creado_en
 - actualizado_en
@@ -223,9 +225,17 @@ Ejemplos de `nombre`:
 
 La implementación puede evolucionar hacia atributos más estructurados si el catálogo lo requiere.
 
+Los talles se administran también como filas opcionales dentro del formulario de producto. Al editar se preservan los IDs, SKU y precios específicos existentes; el guardado actualiza por diferencia y no borra y recrea todas las variantes. Quitar una variante con SKU o precio específico requiere confirmación explícita.
+
 ### ConfiguracionTienda
 
 Registro único o configuración equivalente.
+
+Mantiene `id = 1`. Sus diez campos de contenido son opcionales e independientes: una configuración puede contener sólo WhatsApp, sólo el nombre o cualquier combinación válida. Los valores vacíos se normalizan a `NULL`; los valores presentes conservan validaciones de formato y longitud.
+
+La administración se divide en identidad y portada, contacto y redes, ubicación y horarios, e información institucional. Cada sección guarda únicamente sus propios campos para que un formulario desactualizado no sobrescriba cambios de otra sección. La Home y los flujos de WhatsApp consumen cada campo de manera defensiva y no exigen una configuración completa.
+
+Cada sección se presenta como un formulario compacto con su propia confirmación, errores próximos al campo y acción de guardado. La interfaz deja explícito que los campos son opcionales y conserva controles táctiles accesibles sin convertir las cuatro secciones en un único formulario.
 
 Campos:
 
@@ -260,19 +270,21 @@ La contraseña original nunca se persiste y no existe registro público.
 ### 7.1 Categorías
 
 - Son dinámicas.
-- Se crean desde el admin.
+- Se seleccionan o crean habitualmente desde el formulario de producto.
+- Sus páginas administrativas mantienen nombre, imagen, descripción, orden y visibilidad.
 - Pueden ordenarse.
 - Pueden ocultarse.
 - Los productos deben referenciar una categoría válida.
 - No debe existir lógica específica hardcodeada para “Remeras”.
 
-### 7.2 Bandas
+### 7.2 Temáticas
 
-- Son dinámicas.
-- Se crean desde el admin.
+- Son dinámicas y pueden representar bandas, equipos de fútbol u otros temas.
+- Se seleccionan o crean habitualmente desde el formulario de producto.
+- Sus páginas administrativas mantienen nombre, imagen, descripción, orden y visibilidad.
 - Son uno de los filtros principales.
 - Deben permitir ver “todos los productos de Metallica”, “todos los productos de La Renga”, etc.
-- Un producto puede no tener banda asociada.
+- Un producto puede no tener temática asociada.
 
 ### 7.3 Productos
 
@@ -282,21 +294,21 @@ Cada producto debe permitir:
 - descripción;
 - precio;
 - categoría;
-- banda opcional;
+- temática opcional;
 - varias imágenes;
 - variantes;
 - estado;
 - destacado.
 
-### 7.4 Productos sin stock
+### 7.4 Publicación
 
-Un producto `SIN_STOCK`:
+Un producto publicado:
 
-- puede seguir siendo visible;
-- debe mostrar claramente “Sin stock”;
-- no debería poder agregarse al carrito salvo decisión futura.
+- aparece públicamente;
+- puede agregarse al carrito de consulta;
+- no afirma disponibilidad física ni reserva mercadería.
 
-Un producto `OCULTO`:
+Un producto oculto:
 
 - no aparece públicamente.
 
@@ -338,7 +350,7 @@ Debe poder aplicarse a:
 
 - todos los productos;
 - una categoría;
-- una banda;
+- una temática;
 - productos seleccionados.
 
 ### 8.4 Preview obligatorio
@@ -351,6 +363,8 @@ Antes de confirmar:
 | Gorra Motörhead | $20.000 | $21.160 |
 
 El administrador confirma recién luego de revisar.
+
+La interfaz administrativa debe distinguir con claridad el precio actual del propuesto, mostrar el alcance elegido y, para la selección manual, indicar cuántos productos están marcados. En móvil el preview se presenta como tarjetas compactas; en pantallas mayores puede usar una tabla, sin cambiar el cálculo ni la confirmación atómica.
 
 ### 8.5 Redondeo
 
@@ -384,6 +398,9 @@ El carrito forma parte del MVP.
 - No reserva stock.
 - No crea una venta confirmada.
 - El total es informativo.
+- Antes de habilitar WhatsApp, el carrito persistido se reconcilia con los productos y variantes actuales. Actualiza nombres y precios, y quita selecciones cuyo producto o variante ya no exista.
+
+La interfaz utiliza un stepper accesible con entrada numérica directa, controles para aumentar y disminuir, subtotales compactos y eliminación confirmada. En móvil, el total y la consulta por WhatsApp permanecen en una barra inferior que respeta el safe-area sin ocultar el contenido. El aviso sobre precios informativos y disponibilidad a confirmar siempre permanece visible.
 
 ---
 
@@ -423,7 +440,15 @@ Total informativo: $95.000
 
 ¿Tienen disponibilidad?
 
-El texto exacto puede mejorarse, pero debe ser legible y útil para el comercio.
+El texto exacto puede mejorarse, pero debe ser legible y útil para el comercio. Siempre debe aclarar que los precios son informativos y que la disponibilidad se confirma con el comercio; “publicado” no significa disponibilidad física.
+
+### Compatibilidad y datos históricos
+
+- No se renombra físicamente `Banda`, `bandas` ni `banda_id` en esta entrega.
+- No se eliminan `SIN_STOCK` ni `esta_disponible` del esquema.
+- Los productos históricos `SIN_STOCK` conservan su visibilidad pública y su valor persistido hasta que el administrador decida ocultarlos o publicarlos explícitamente.
+- Las variantes históricamente marcadas como no disponibles dejan de bloquear el catálogo o el carrito, pero su valor físico se conserva.
+- No se ejecuta una conversión masiva de estados sin auditar primero la base real y obtener una decisión explícita.
 
 ---
 
@@ -434,16 +459,17 @@ El texto exacto puede mejorarse, pero debe ser legible y útil para el comercio.
 Debe buscar por:
 
 - nombre de producto;
-- banda;
+- temática;
 - categoría;
 - texto relevante cuando sea útil.
 
 ### Filtros mínimos
 
 - categoría;
-- banda;
-- disponibilidad;
+- temática;
 - destacados opcional.
+
+En móvil, búsqueda, categoría y temática se agrupan en un panel desplegable accesible. El resumen de resultados permanece visible y cada criterio activo puede retirarse por separado sin borrar los demás ni romper los parámetros de URL existentes.
 
 ### Orden
 
@@ -462,7 +488,7 @@ Secciones sugeridas:
 
 1. Hero
 2. Categorías
-3. Bandas
+3. Temáticas
 4. Productos destacados
 5. “36 años junto al Rock”
 6. Información del local
@@ -470,6 +496,8 @@ Secciones sugeridas:
 8. Instagram / WhatsApp
 
 El orden definitivo puede ajustarse por UX.
+
+La composición prioriza el acceso al catálogo y los productos destacados inmediatamente después de un Hero compacto. Categorías, temáticas y contenido institucional se conservan con menor altura y siguen omitiéndose o degradándose de forma segura cuando falta configuración.
 
 ---
 
@@ -481,10 +509,11 @@ Cada card debe mostrar como mínimo:
 
 - imagen;
 - nombre;
-- banda cuando exista;
+- temática cuando exista;
 - precio;
-- estado;
 - acción de detalle.
+
+La cuadrícula comienza con dos columnas en móviles y escala a tres o cuatro según el ancho disponible. Las fotografías mantienen el protagonismo y las tarjetas reducen espaciado sin ocultar nombre, precio o temática.
 
 Opcional:
 - botón rápido de carrito.
@@ -497,16 +526,17 @@ Debe mostrar:
 
 - galería;
 - nombre;
-- banda;
+- temática;
 - categoría;
 - descripción;
 - precio;
 - variantes;
-- disponibilidad;
 - selector de cantidad;
 - agregar al carrito;
 - consultar individualmente por WhatsApp;
 - productos relacionados opcionales.
+
+La galería muestra una imagen principal y miniaturas seleccionables con teclado. La jerarquía prioriza fotografía, nombre, temática, precio y talles; agregar al carrito es la acción principal y WhatsApp se mantiene como alternativa de consulta sin modificar el carrito.
 
 ---
 
@@ -519,29 +549,37 @@ Secciones mínimas:
 - Dashboard
 - Productos
 - Categorías
-- Bandas
+- Temáticas
 - Precios
 - Configuración
 
 ### Productos
 
 - listar;
+- mostrar una miniatura y priorizar visualmente nombre, categoría, temática, precio y estado;
 - crear;
 - editar;
 - eliminar;
 - ocultar;
-- cambiar estado;
+- publicar u ocultar;
+- agregar, editar y quitar talles opcionales dentro del formulario;
 - gestionar imágenes;
 - gestionar variantes;
 - marcar destacado.
+
+El listado mantiene Editar, Imágenes y Talles como accesos directos y agrupa las acciones menos frecuentes. El formulario ordena primero la información principal, luego los talles opcionales y finalmente la información adicional plegable. Plegar una sección no desmonta ni descarta sus valores, y cualquier error de un campo plegado debe volverlo visible.
+
+La creación y edición integran una selección múltiple de fotografías con previews locales, texto alternativo obligatorio y elección de principal. El producto y sus talles se confirman primero en PostgreSQL; después cada archivo se sube en una Server Action independiente para respetar el límite por petición. Los resultados parciales no duplican el producto: cada intento de creación y cada fotografía usan identificadores estables, y una huella del archivo impide sobrescribir otra fotografía al reintentar. La pantalla específica de imágenes permanece disponible para mantenimiento avanzado de textos y orden.
+
+Cada entorno declara explícitamente el Blob store autorizado y el store productivo. Local y Development usan un token estático explícito; Preview y Production usan exclusivamente OIDC administrado por Vercel y bloquean la presencia del token estático. Una eliminación o compensación física sólo puede actuar sobre una URL HTTPS con hostname exacto del store activo; las URLs inválidas o manipuladas se rechazan. Las referencias heredadas de otro store pueden desvincularse de PostgreSQL, pero nunca provocan el borrado del archivo externo.
 
 ### Categorías
 
 CRUD completo.
 
-### Bandas
+### Categorías y temáticas
 
-CRUD completo.
+Sus listados funcionan principalmente como espacios de consulta y mantenimiento avanzado. La creación habitual ocurre desde el producto, sin impedir la creación manual cuando sea necesaria.
 
 ### Precios
 
@@ -554,7 +592,7 @@ CRUD completo.
 
 ## 16. Carga inicial de contenido
 
-No se utilizarán seed ni datos demo automáticos. Categorías, bandas, productos, variantes e imágenes se cargarán manualmente desde el panel administrativo para validar sus CRUD reales.
+No se utilizarán seed ni datos demo automáticos. Categorías, temáticas, productos, variantes e imágenes se cargarán manualmente desde el panel administrativo. Las categorías y temáticas pueden crearse atómicamente al guardar un producto.
 
 El primer administrador se crea exclusivamente mediante la herramienta de consola documentada. No existe registro público.
 
@@ -591,11 +629,15 @@ La experiencia móvil es la referencia principal.
 - Rutas admin protegidas.
 - Validaciones del lado servidor donde corresponda.
 - Acceso a PostgreSQL exclusivamente desde el servidor mediante Prisma.
+- Validar antes de cada cliente que las conexiones pooler y directa correspondan al mismo endpoint Neon y a la base autorizada.
+- Bloquear preventivamente el endpoint declarado como productivo desde Local, Development y Preview.
 - No exponer claves privadas.
 - No confiar en roles enviados por el cliente.
 - No almacenar contraseñas en texto plano.
 - Hashear contraseñas con bcrypt antes de persistirlas.
 - Bloquear el acceso de administradores inactivos.
+
+La identidad esperada y el endpoint productivo son configuración del entorno, por lo que esta validación previene errores accidentales pero no reemplaza el aislamiento mediante credenciales independientes y permisos de Neon. Prisma CLI, migraciones, Studio y herramientas administrativas deben aplicar la misma validación que el runtime. Las operaciones offline de generación y validación de esquema pueden ejecutarse sin datasource en un clon limpio.
 
 ---
 
@@ -615,7 +657,7 @@ El MVP se considera funcional si:
 
 1. Un visitante puede navegar desde celular sin errores visuales importantes.
 2. Puede filtrar por categoría.
-3. Puede filtrar por banda.
+3. Puede filtrar por temática.
 4. Puede buscar productos.
 5. Puede entrar al detalle.
 6. Puede seleccionar variante.
@@ -625,12 +667,12 @@ El MVP se considera funcional si:
 10. Un admin puede iniciar sesión.
 11. Puede crear, leer, modificar y eliminar productos.
 12. Puede crear, leer, modificar y eliminar categorías.
-13. Puede crear, leer, modificar y eliminar bandas.
+13. Puede crear o reutilizar categorías y temáticas desde el producto y mantenerlas desde sus listados.
 14. Puede gestionar imágenes.
 15. Puede modificar precios manualmente.
 16. Puede aplicar actualización masiva porcentual.
 17. Puede ver preview antes de confirmar.
-18. Puede cambiar disponibilidad.
+18. Puede publicar u ocultar productos sin administrar stock.
 19. Puede marcar destacados.
 20. Puede editar la configuración principal del comercio.
 21. Los datos comerciales pueden cargarse manualmente desde el panel.

@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { obtenerProductos } from "@/data/productos";
 
-export const metadata: Metadata = { title: "Variantes | Administración" };
+export const metadata: Metadata = { title: "Talles | Administración" };
 
 export default async function PaginaVariantes() {
   const productos = await obtenerProductos();
@@ -15,8 +15,8 @@ export default async function PaginaVariantes() {
   return (
     <>
       <EncabezadoPaginaAdmin
-        titulo="Variantes"
-        descripcion="Elegí un producto para administrar sus talles, colores u otras opciones de forma contextual."
+        titulo="Talles"
+        descripcion="Consultá los talles cargados desde cada producto y mantené sus datos avanzados cuando corresponda."
         etiqueta="Catálogo"
         acciones={
           <Link
@@ -28,7 +28,7 @@ export default async function PaginaVariantes() {
         }
       />
 
-      <section className="pt-7 sm:pt-8" aria-label="Productos con variantes">
+      <section className="pt-5 sm:pt-6" aria-label="Productos con variantes">
         {productos.length === 0 ? (
           <EstadoVacioAdmin
             titulo="No hay productos todavía"
@@ -55,11 +55,11 @@ export default async function PaginaVariantes() {
                 </div>
                 <p className="mt-3 text-sm text-foreground-secondary">
                   {producto.cantidadVariantes === 1
-                    ? "1 variante cargada"
-                    : `${producto.cantidadVariantes} variantes cargadas`}
+                    ? "1 talle cargado"
+                    : `${producto.cantidadVariantes} talles cargados`}
                 </p>
                 <p className="mt-5 text-xs font-bold uppercase tracking-[0.12em] text-accent">
-                  Gestionar variantes →
+                  Mantener talles →
                 </p>
               </Link>
             ))}

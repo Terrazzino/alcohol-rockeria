@@ -1,6 +1,8 @@
+import Image from "next/image";
+
 import { Badge } from "@/components/ui/badge";
 import {
-  ETIQUETAS_ESTADO_PRODUCTO,
+  obtenerPublicacionProducto,
   formatearPrecioArgentino,
   type EstadoProductoDominio,
   type ProductoListado,
@@ -11,20 +13,32 @@ interface ListadoProductosProps {
   productos: ProductoListado[];
 }
 
-const varianteEstado: Record<
-  EstadoProductoDominio,
-  "success" | "error" | "neutral"
-> = {
-  ACTIVO: "success",
-  SIN_STOCK: "error",
-  OCULTO: "neutral",
-};
-
 function EstadoProducto({ estado }: { estado: EstadoProductoDominio }) {
+  const publicado = obtenerPublicacionProducto(estado) === "PUBLICADO";
   return (
-    <Badge variant={varianteEstado[estado]}>
-      {ETIQUETAS_ESTADO_PRODUCTO[estado]}
+    <Badge variant={publicado ? "success" : "neutral"}>
+      {publicado ? "Publicado" : "Oculto"}
     </Badge>
+  );
+}
+
+function MiniaturaProducto({ producto }: { producto: ProductoListado }) {
+  return (
+    <div className="relative aspect-square w-full overflow-hidden rounded-sm border border-border bg-background-secondary">
+      {producto.imagenPrincipal ? (
+        <Image
+          src={producto.imagenPrincipal.rutaImagen}
+          alt={producto.imagenPrincipal.textoAlternativo}
+          fill
+          sizes="(max-width: 767px) 72px, 56px"
+          className="object-cover"
+        />
+      ) : (
+        <span className="absolute inset-0 flex items-center justify-center px-1 text-center text-[0.625rem] font-bold uppercase tracking-wider text-muted">
+          Sin imagen
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -43,49 +57,50 @@ export function ListadoProductos({ productos }: ListadoProductosProps) {
         </p>
       </div>
 
-      <div className="grid gap-4 md:hidden">
+      <div className="grid gap-3 md:hidden">
         {productos.map((producto) => (
           <article
             key={producto.id}
-            className="min-w-0 rounded-sm border border-border bg-surface p-4 shadow-card"
+            className="min-w-0 rounded-sm border border-border bg-surface p-3 shadow-card"
           >
-            <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-3">
+              <MiniaturaProducto producto={producto} />
               <div className="min-w-0">
-                <h3 className="break-words font-display text-2xl font-bold uppercase tracking-wide">
-                  {producto.nombre}
-                </h3>
-                <p className="mt-2 text-xl font-bold text-accent">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <h3 className="min-w-0 break-words font-display text-xl font-bold uppercase leading-tight tracking-wide">
+                    {producto.nombre}
+                  </h3>
+                  <EstadoProducto estado={producto.estado} />
+                </div>
+                <p className="mt-1.5 text-lg font-bold text-accent">
                   {formatearPrecioArgentino(producto.precioBase)}
                 </p>
+                <p className="mt-1 text-sm text-foreground-secondary">
+                  <span className="font-semibold text-foreground">
+                    {producto.categoria.nombre}
+                  </span>
+                  <span aria-hidden="true"> · </span>
+                  {producto.tematica?.nombre ?? "Sin temática"}
+                </p>
               </div>
-              <EstadoProducto estado={producto.estado} />
             </div>
 
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-border pt-2.5">
               {producto.destacado ? (
                 <Badge variant="accent">Destacado</Badge>
               ) : null}
-              <Badge>{producto.categoria.nombre}</Badge>
-              <Badge>{producto.banda?.nombre ?? "Sin banda"}</Badge>
+              <span className="break-all text-xs text-muted">
+                /{producto.slug}
+              </span>
+              {producto.orden !== null ? (
+                <span className="ml-auto text-xs text-muted">
+                  Orden {producto.orden}
+                </span>
+              ) : null}
             </div>
-
-            <dl className="my-4 grid grid-cols-2 gap-3 border-y border-border py-3 text-sm">
-              <div>
-                <dt className="text-xs uppercase tracking-wider text-muted">
-                  Slug
-                </dt>
-                <dd className="mt-1 break-all">/{producto.slug}</dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase tracking-wider text-muted">
-                  Orden
-                </dt>
-                <dd className="mt-1 font-semibold">
-                  {producto.orden ?? "Sin orden"}
-                </dd>
-              </div>
-            </dl>
-            <AccionesProducto {...producto} />
+            <div className="mt-3">
+              <AccionesProducto {...producto} />
+            </div>
           </article>
         ))}
       </div>
@@ -94,44 +109,50 @@ export function ListadoProductos({ productos }: ListadoProductosProps) {
         <table className="w-full table-fixed border-collapse text-left">
           <thead className="bg-surface-raised text-xs uppercase tracking-[0.12em] text-muted">
             <tr>
-              <th className="w-[20%] px-3 py-3 font-bold">Producto</th>
-              <th className="w-[13%] px-3 py-3 font-bold">Relaciones</th>
-              <th className="w-[13%] px-3 py-3 font-bold">Precio</th>
-              <th className="w-[12%] px-3 py-3 font-bold">Estado</th>
-              <th className="w-[8%] px-3 py-3 font-bold">Orden</th>
-              <th className="w-[34%] px-3 py-3 font-bold">Acciones</th>
+              <th className="w-[34%] px-3 py-2.5 font-bold">Producto</th>
+              <th className="w-[14%] px-3 py-2.5 font-bold">Precio</th>
+              <th className="w-[12%] px-3 py-2.5 font-bold">Estado</th>
+              <th className="w-[40%] px-3 py-2.5 font-bold">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {productos.map((producto) => (
               <tr key={producto.id} className="align-top">
-                <td className="px-3 py-4">
-                  <p className="break-words font-semibold text-foreground">
-                    {producto.nombre}
-                  </p>
-                  <p className="mt-1 break-all text-xs text-muted">
-                    /{producto.slug}
-                  </p>
-                  {producto.destacado ? (
-                    <Badge variant="accent" className="mt-2">
-                      Destacado
-                    </Badge>
-                  ) : null}
+                <td className="px-3 py-3">
+                  <div className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-3">
+                    <MiniaturaProducto producto={producto} />
+                    <div className="min-w-0">
+                      <p className="break-words font-semibold text-foreground">
+                        {producto.nombre}
+                      </p>
+                      <p className="mt-1 break-words text-sm text-foreground-secondary">
+                        {producto.categoria.nombre}
+                        <span aria-hidden="true"> · </span>
+                        {producto.tematica?.nombre ?? "Sin temática"}
+                      </p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                        {producto.destacado ? (
+                          <Badge variant="accent">Destacado</Badge>
+                        ) : null}
+                        <span className="break-all text-xs text-muted">
+                          /{producto.slug}
+                        </span>
+                        {producto.orden !== null ? (
+                          <span className="text-xs text-muted">
+                            Orden {producto.orden}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
                 </td>
-                <td className="px-3 py-4 text-sm">
-                  <p className="break-words">{producto.categoria.nombre}</p>
-                  <p className="mt-1 break-words text-muted">
-                    {producto.banda?.nombre ?? "Sin banda"}
-                  </p>
-                </td>
-                <td className="px-3 py-4 text-sm font-semibold text-accent">
+                <td className="px-3 py-3 text-sm font-semibold text-accent">
                   {formatearPrecioArgentino(producto.precioBase)}
                 </td>
-                <td className="px-3 py-4">
+                <td className="px-3 py-3">
                   <EstadoProducto estado={producto.estado} />
                 </td>
-                <td className="px-3 py-4 text-sm">{producto.orden ?? "—"}</td>
-                <td className="px-3 py-4">
+                <td className="px-3 py-3">
                   <AccionesProducto {...producto} />
                 </td>
               </tr>
