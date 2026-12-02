@@ -1,6 +1,31 @@
 # Checklist final de QA manual — Fase 18
 
-Esta lista complementa las verificaciones automáticas de la Fase 18. **Ningún ítem está aprobado todavía**: todas las casillas permanecen deliberadamente sin marcar hasta ejecutar el recorrido con navegador, datos representativos, PostgreSQL/Neon de prueba y Vercel Blob de prueba.
+Esta lista complementa las verificaciones automáticas de la Fase 18. Las casillas se
+marcan únicamente cuando existe evidencia del recorrido correspondiente. El bloque de
+infraestructura, aislamiento y seguridad del almacenamiento quedó cerrado el 2 de
+diciembre de 2026; la Fase 18 general continúa abierta hasta integrar y validar
+Production y completar los recorridos restantes.
+
+## Registro de cierre de infraestructura y aislamiento
+
+- Commit validado: `3795e84ad7afeff56995f30e927138b8ac65474e`.
+- Fecha de validación: 2 de diciembre de 2026.
+- Validación automatizada: 247 tests aprobados.
+- QA manual localhost: aprobado.
+- QA manual Vercel Preview: aprobado sobre el commit validado.
+- Materialización de imágenes heredadas: aprobada e idempotente.
+- Eliminación individual e integral: aprobadas.
+- Cascadas PostgreSQL de imágenes y variantes: verificadas.
+- Auditoría final de sólo lectura: aprobada.
+- Estado final Development: dos productos, cinco variantes y dos imágenes.
+- Productos de aislamiento, referencias incorrectas y archivos huérfanos en los
+  prefijos auditados: ninguno.
+
+OIDC cuenta con evidencia de configuración, revisión del código sin fallback estático
+y evidencia operativa del deployment Preview. La credencial efímera efectiva del
+runtime no fue inspeccionada directamente: su utilización se considera una inferencia
+fundada en esas evidencias y en que la operación Preview afectó exclusivamente los
+recursos Development.
 
 ## Matriz responsive y accesibilidad
 
@@ -122,7 +147,7 @@ Esta lista complementa las verificaciones automáticas de la Fase 18. **Ningún 
 - [x] Confirmar que el plan identifica por separado URLs Development, Production, externas e inválidas. Aprobado el 1 de diciembre de 2026.
 - [x] Tras una autorización independiente, materializar las referencias heredadas y verificar cero URLs productivas en Neon Development. Aprobado el 1 de diciembre de 2026.
 - [x] Revisar el informe de posibles huérfanos sin eliminar objetos automáticamente. Aprobado el 2 de diciembre de 2026.
-- [x] Ejecutar `npm run images:audit-orphans` sólo tras autorización; confirmar que audita `productos/` y `migraciones/imagenes-heredadas/v1/`, pagina todos los resultados, aplica siete días de antigüedad y realiza cero eliminaciones. Aprobado el 2 de diciembre de 2026 con tres objetos referenciados y cero posibles huérfanos.
+- [x] Ejecutar `npm run images:audit-orphans` sólo tras autorización; confirmar que audita `productos/` y `migraciones/imagenes-heredadas/v1/`, pagina todos los resultados, aplica siete días de antigüedad y realiza cero eliminaciones. Aprobado nuevamente en la auditoría final del 2 de diciembre de 2026 con dos objetos referenciados y cero posibles huérfanos; la comparación adicional sin umbral tampoco encontró objetos sin referencia.
 - [ ] Ejecutar el flujo completo contra PostgreSQL/Neon de prueba y comprobar migraciones pendientes antes del deploy.
 - [ ] Ejecutar carga y borrado reales contra Vercel Blob de prueba, incluida una caída simulada del proveedor.
 - [ ] Confirmar que `BLOB_EXPECTED_STORE_ID` y `BLOB_STORE_ID` coinciden exactamente y que `BLOB_PRODUCTION_STORE_ID` identifica producción en todos los entornos.
@@ -134,10 +159,59 @@ Esta lista complementa las verificaciones automáticas de la Fase 18. **Ningún 
 - [ ] Eliminar un producto de prueba con referencias propias y heredadas; comprobar que sólo se borran físicamente los archivos del store activo y que el mensaje informa la desvinculación externa.
 - [x] En localhost, eliminar individualmente la imagen de `PRUEBA AISLAMIENTO DEV`; comprobar confirmación server-side, ausencia de la fila y del blob, conservación del producto y sus talles, y permanencia de las imágenes materializadas. Aprobado el 2 de diciembre de 2026.
 - [x] Eliminar luego `PRUEBA AISLAMIENTO DEV` sin imágenes; comprobar la cascada real de sus talles en Neon Development. Aprobado el 2 de diciembre de 2026; las FK efectivas de imágenes y variantes conservaron `ON DELETE CASCADE`.
-- [ ] Desplegar previamente el código actual en Preview y eliminar allí `PRUEBA AISLAMIENTO PREVIEW`; comprobar OIDC, cascada de imagen y talles y eliminación del blob ordinario Development.
-- [ ] Tras las pruebas Local y Preview, confirmar cero productos, imágenes, talles y blobs asociados a los productos de aislamiento; conservar Remera Jimmy Hendrix, Remera Distorpower y sus dos imágenes materializadas. La parte Local está aprobada; `PRUEBA AISLAMIENTO PREVIEW` permanece reservada.
+- [x] Desplegar el código validado en Preview y eliminar allí `PRUEBA AISLAMIENTO PREVIEW`; comprobar la cascada de imagen y talles y la eliminación del blob ordinario Development. Aprobado el 2 de diciembre de 2026 sobre el commit `3795e84`; OIDC queda respaldado por configuración, código y evidencia operativa, sin inspección directa del token efímero del runtime.
+- [x] Tras las pruebas Local y Preview, confirmar cero productos, imágenes, talles y blobs asociados a los productos de aislamiento; conservar Remera Jimmy Hendrix, Remera Distorpower y sus dos imágenes materializadas. Aprobado el 2 de diciembre de 2026 mediante auditoría final de sólo lectura: dos productos, cinco variantes, dos referencias Development y cero objetos huérfanos en los prefijos auditados.
 - [ ] Si PostgreSQL confirma y Blob falla, detenerse, conservar el pathname registrado, informar el posible huérfano y no ejecutar correcciones destructivas sin autorización.
 - [ ] Invocar una Server Action destructiva sin su valor de confirmación y comprobar que no llega a PostgreSQL; recordar que esta barrera complementa y no sustituye autenticación/autorización.
 - [ ] Probar una identidad Blob ausente o contradictoria y comprobar que las cargas, recuperaciones y borrados físicos quedan bloqueados sin exponer secretos.
 - [ ] Revisar consola del navegador, logs del servidor, enlaces externos y respuestas 404/500 durante todos los recorridos.
 - [ ] Medir Home, catálogo y detalle con Lighthouse en mobile; registrar LCP, CLS, INP y oportunidades antes de autorizar deploy.
+
+## Preparación de integración y Production
+
+Las comprobaciones marcadas como **Repositorio** pueden resolverse localmente sin
+conectarse a servicios productivos. Las marcadas como **Manual** requieren inspección
+en Neon o Vercel y no deben completarse por inferencia.
+
+- [ ] **Repositorio:** actualizar referencias remotas y confirmar que `origin/main`
+  continúa siendo ancestro del commit validado, sin commits exclusivos ni conflictos.
+- [ ] **Repositorio:** revisar el diff acumulado completo, no sólo el último commit, y
+  repetir lint, typecheck, 247 tests, build, formato, Prisma validate y
+  `git diff --check` sobre el resultado exacto a integrar.
+- [ ] **Repositorio:** confirmar que el lockfile y las versiones de dependencias no
+  cambian inesperadamente y revisar cualquier política `allowScripts` antes de
+  aprobarla; no permitir scripts en bloque.
+- [ ] **Repositorio:** comprobar que el schema contiene los diez campos opcionales de
+  `configuracion_tienda` y que la migración
+  `20261116000000_configuracion_tienda_campos_opcionales` está versionada.
+- [ ] **Manual — Neon:** identificar proyecto, rama, endpoint y base de Production;
+  confirmar por separado las conexiones pooled y directas sin copiar sus secretos a
+  logs ni al entorno local.
+- [ ] **Manual — Neon:** consultar `_prisma_migrations` y comparar el schema efectivo;
+  determinar si la migración versionada está pendiente. No desplegar el nuevo código
+  antes de resolver el orden de aplicación autorizado.
+- [ ] **Manual — Vercel:** confirmar que `DATABASE_URL`, `DIRECT_URL`,
+  `DATABASE_EXPECTED_ENDPOINT_ID`, `DATABASE_EXPECTED_NAME` y
+  `DATABASE_PRODUCTION_ENDPOINT_ID` tienen alcance exclusivo Production y describen
+  exactamente el recurso productivo.
+- [ ] **Manual — Vercel:** confirmar que `BLOB_EXPECTED_STORE_ID`, `BLOB_STORE_ID` y
+  `BLOB_PRODUCTION_STORE_ID` seleccionan exactamente Blob Production y que
+  `BLOB_READ_WRITE_TOKEN` no existe en Production.
+- [ ] **Manual — Vercel:** confirmar conexión Blob mediante OIDC y variables de
+  sistema habilitadas. La presencia y uso efectivo de la credencial del runtime no se
+  aprueban sólo por revisar el código.
+- [ ] **Manual — Vercel:** confirmar Production Branch `main`, promoción manual,
+  asignación automática de dominios desactivada y dominio
+  `alcohol-rockeria.vercel.app` sin reasignarlo todavía.
+- [ ] **Manual — Vercel:** inventariar el deployment productivo vigente y su alias. El
+  deployment involuntario de `96174ef` perteneciente a Preview no debe asumirse igual
+  a `main`, al commit validado ni al futuro artefacto Production.
+- [ ] **Manual — Vercel:** revisar el log de instalación y build, versión efectiva de
+  Node/npm, advertencia `cache-dir` y scripts omitidos antes de autorizar Production.
+- [ ] Definir rollback antes de integrar: conservar el identificador del deployment
+  productivo estable y el commit anterior de `main`; ante una regresión, detener la
+  promoción y restaurar el alias sólo mediante una autorización independiente. Un
+  rollback de aplicación no revierte migraciones de base de datos.
+- [ ] Tras un deployment Production autorizado, ejecutar primero smoke tests de sólo
+  lectura: Home, catálogo, detalle, imágenes existentes, login, panel y listados. No
+  crear, editar ni eliminar datos o blobs durante esa primera validación.

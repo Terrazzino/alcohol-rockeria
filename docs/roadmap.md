@@ -371,7 +371,10 @@ La Home definitiva conserva el catálogo real con búsqueda, filtros y paginaci�
 
 ## Estado
 
-Pendiente de cierre. La auditoría de código y las verificaciones automáticas se completaron, y se corrigieron los hallazgos funcionales y de seguridad con solución compatible. La matriz manual sobre navegador, base de prueba y Vercel Blob queda explícitamente pendiente en [`qa-manual.md`](qa-manual.md).
+Pendiente de cierre general. El bloque de infraestructura, aislamiento de entornos y
+seguridad del almacenamiento quedó cerrado el 2 de diciembre de 2026. La integración
+con `main`, la validación de Production y los recorridos generales todavía pendientes
+se mantienen abiertos en [`qa-manual.md`](qa-manual.md).
 
 Durante esta fase se aprobó una entrega adicional para simplificar la carga de productos. No implica el cierre de la fase ni el inicio del deploy.
 
@@ -489,7 +492,7 @@ No se ejecutan migraciones ni modificaciones directas sobre Neon. Una limpieza f
 - aplicar la misma barrera a eliminaciones individuales, productos con imágenes mixtas, compensaciones y recuperación idempotente;
 - conservar intactas las referencias heredadas existentes hasta una acción administrativa explícita;
 - compartir con Neon una detección mínima de contexto sin alterar Prisma CLI ni su modo offline;
-- mantener la Fase 18 abierta y la validación manual pendiente.
+- conservar la Fase 18 abierta hasta integrar y validar Production.
 
 ## Aislamiento preventivo de Neon
 
@@ -500,7 +503,7 @@ No se ejecutan migraciones ni modificaciones directas sobre Neon. Una limpieza f
 - mantener `generate`, `validate`, `npm install` y `npm ci` disponibles sin datasource en clones limpios;
 - proteger runtime, migraciones, Prisma Studio y aprovisionamiento administrativo sin incorporar bypass productivos;
 - conservar el aislamiento real mediante credenciales y permisos separados, dado que las variables preventivas son configurables;
-- mantener la Fase 18 abierta y la Etapa B pendiente de autorización.
+- conservar la Fase 18 abierta hasta integrar y validar Production.
 
 ## Materialización segura de imágenes heredadas
 
@@ -515,8 +518,8 @@ No se ejecutan migraciones ni modificaciones directas sobre Neon. Una limpieza f
   atómica exclusivamente en Neon Development;
 - informar posibles archivos huérfanos sin eliminarlos automáticamente;
 - exigir materialización y auditoría al crear futuras ramas Neon desde Production;
-- mantener la Fase 18 abierta hasta ejecutar y aprobar el dry-run y la posterior
-  materialización manual.
+- mantener la herramienta disponible para auditar futuras ramas Neon creadas desde
+  Production.
 
 ## Refuerzo de operaciones destructivas
 
@@ -533,11 +536,53 @@ No se ejecutan migraciones ni modificaciones directas sobre Neon. Una limpieza f
 - validar manualmente cascadas y borrados con los dos productos de aislamiento antes
   de cerrar la Fase 18.
 
-La eliminación individual y completa de `PRUEBA AISLAMIENTO DEV` desde localhost
-quedó aprobada el 2 de diciembre de 2026. Se verificaron la cascada efectiva de sus
-variantes, la ausencia de huérfanos y la conservación de las tres imágenes
-restantes. La prueba equivalente de `PRUEBA AISLAMIENTO PREVIEW` sigue pendiente y
-requiere actualizar exclusivamente el deployment Preview.
+## Cierre del bloque de infraestructura y aislamiento
+
+**Estado:** cerrado el 2 de diciembre de 2026. La Fase 18 general continúa abierta.
+
+- commit validado:
+  `3795e84ad7afeff56995f30e927138b8ac65474e`;
+- 247 pruebas automatizadas aprobadas, junto con lint, typecheck, build, formato,
+  validación Prisma y `git diff --check`;
+- QA manual desde localhost y desde Vercel Preview aprobado;
+- materialización idempotente de las imágenes heredadas aprobada;
+- eliminación individual de imagen y eliminación integral de producto aprobadas;
+- cascadas efectivas de PostgreSQL verificadas para imágenes y variantes;
+- auditoría final de sólo lectura aprobada;
+- estado final de Development: dos productos, cinco variantes y dos referencias de
+  imágenes, todas pertenecientes al Blob Development;
+- ausencia de los productos, variantes, imágenes y prefijos Blob utilizados para las
+  pruebas de aislamiento;
+- ausencia de referencias productivas, externas, inválidas, rotas o sin archivo;
+- ausencia de objetos huérfanos dentro de `productos/` y
+  `migraciones/imagenes-heredadas/v1/`, incluso sin aplicar el umbral conservador de
+  siete días;
+- conservación íntegra de Remera Distorpower, Remera Jimmy Hendrix y sus dos imágenes
+  materializadas.
+
+La evidencia directa comprende las consultas de sólo lectura a Neon Development y
+Blob Development, los dry-runs, los inventarios finales, las cascadas observadas y
+los recorridos manuales Local y Preview. La configuración de Vercel aportó evidencia
+de rama, commit, entorno Preview y ausencia de dominio productivo. La revisión del
+código confirmó que Preview selecciona OIDC, prohíbe `BLOB_READ_WRITE_TOKEN` y no
+implementa fallback estático. El uso efectivo de la credencial OIDC se infiere además
+del éxito de las operaciones Preview sobre Development sin afectar Production; no se
+inspeccionó directamente el token efímero ni el contexto interno del runtime de
+Vercel.
+
+Limitaciones residuales:
+
+- falta integrar el acumulado de Preview en `main`;
+- falta validar identidad, variables, schema y comportamiento de sólo lectura en
+  Production;
+- la migración versionada de campos opcionales de `configuracion_tienda` no fue
+  ejecutada y debe coordinarse antes de desplegar código que dependa de ese schema;
+- el deployment productivo involuntario asociado a `96174ef` no debe asumirse
+  equivalente a `main` ni utilizarse como baseline de integración;
+- las advertencias del instalador observadas en Vercel deben quedar clasificadas antes
+  de autorizar Production;
+- siguen pendientes los recorridos generales de responsive, accesibilidad,
+  rendimiento y errores que permanecen sin marcar en el checklist.
 
 `npm audit` ya no informa vulnerabilidades críticas ni alertas en las dependencias runtime corregibles detectadas. Mantiene alertas altas transitivas en ESLint y Prisma CLI para las que actualmente propone downgrades mayores incompatibles; no se aplicó `--force`. Deben reevaluarse antes del deploy cuando exista una actualización compatible de sus mantenedores.
 
